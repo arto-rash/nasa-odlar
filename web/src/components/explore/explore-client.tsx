@@ -3,7 +3,7 @@
 import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Feature, FeatureCollection, Polygon } from "geojson";
 import type { MapLayerMouseEvent, MapMouseEvent } from "maplibre-gl";
-import { ArrowRight, ChevronDown, Flame, Layers, Loader2, PenLine, Trash2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown, Flame, Layers, Loader2, PenLine, Trash2, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -441,7 +441,17 @@ export function ExploreClient({
                   </div>
                 )}
               </div>
-              <p className="mt-4 hidden text-[12.5px] text-faint sm:block">{t("keyboard")}</p>
+              {scope ? (
+                // partner dashboards: the keys drawn as key caps, arrows as the UI's line icons
+                <p className="mt-4 hidden items-center gap-1.5 text-[12.5px] text-faint sm:flex">
+                  <kbd className={KEY}>{t("keySpace")}</kbd> {t("keyPlay")}
+                  <span className="mx-1 text-line-strong">·</span>
+                  <kbd className={KEY} aria-label="←"><ArrowLeft className="size-3" /></kbd>
+                  <kbd className={KEY} aria-label="→"><ArrowRight className="size-3" /></kbd> {t("keyWeek")}
+                </p>
+              ) : (
+                <p className="mt-4 hidden text-[12.5px] text-faint sm:block">{t("keyboard")}</p>
+              )}
             </motion.div>
           )}
         </AnimatePresence>
@@ -515,6 +525,9 @@ export function ExploreClient({
     </div>
   );
 }
+
+/** A key cap for the keyboard hints. */
+const KEY = "inline-flex h-5 min-w-5 items-center justify-center rounded border border-line-strong bg-bg-sunken/60 px-1.5 font-sans text-[11px] leading-none text-dim";
 
 function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   // the knob animates only its own slide (with `layout` it also animated every move of its row,
