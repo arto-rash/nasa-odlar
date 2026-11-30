@@ -5,6 +5,7 @@ import { useState } from "react";
 import { cn } from "@/lib/cn";
 import { groupName } from "@/lib/partners/registry";
 import { usePartner } from "./context";
+import { Select } from "./select";
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
@@ -31,7 +32,7 @@ export function ExportForm({ initialArea, dataEnd, hasStats }: { initialArea: st
       <div className="space-y-5">
         <label className="block text-[13.5px] text-dim">
           {t.area}
-          <select value={area} onChange={(e) => setArea(e.target.value)} className={field}>
+          <Select value={area} onChange={(e) => setArea(e.target.value)} wrapperClassName="mt-1.5 w-full" className="rounded-xl py-2 text-[14.5px]">
             <option value="all">{t.all}</option>
             {partner.groups.map((r) => (
               <optgroup key={r.id} label={r.code ? `${r.code} · ${groupName(r)}` : groupName(r)}>
@@ -46,7 +47,7 @@ export function ExportForm({ initialArea, dataEnd, hasStats }: { initialArea: st
                 ))}
               </optgroup>
             ))}
-          </select>
+          </Select>
         </label>
 
         <fieldset>

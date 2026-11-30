@@ -6,6 +6,7 @@ import { useState } from "react";
 import { cn } from "@/lib/cn";
 import { fmtDate } from "@/lib/partners/i18n";
 import { usePartner } from "./context";
+import { Select } from "./select";
 
 const DAY = 86400_000;
 const t0 = (iso: string) => Date.parse(`${iso}T00:00:00Z`);
@@ -76,7 +77,6 @@ export function DateRangePicker({
   const seasonStartYear = Number(max.slice(5, 7)) >= partner.seasonStart ? maxY : maxY - 1;
   const seasonStart = `${seasonStartYear}-${String(partner.seasonStart).padStart(2, "0")}-01`;
 
-  const select = "rounded-md border border-line bg-bg-elev px-2 py-1 text-[13px] text-text outline-none focus:border-ember-400";
 
   return (
     <Popover.Root
@@ -111,20 +111,20 @@ export function DateRangePicker({
             <button type="button" onClick={() => go(0, -1)} aria-label={s.prev} className="grid size-7 place-items-center rounded-md text-dim hover:bg-panel-hover hover:text-text">
               <ChevronLeft className="size-4" />
             </button>
-            <select value={view.m} onChange={(e) => setView((v) => ({ ...v, m: Number(e.target.value) }))} className={cn(select, "flex-1 capitalize")}>
+            <Select value={view.m} onChange={(e) => setView((v) => ({ ...v, m: Number(e.target.value) }))} wrapperClassName="flex-1" className="rounded-md py-1 text-[13px] capitalize">
               {months.map((name, i) => (
                 <option key={i} value={i}>
                   {name}
                 </option>
               ))}
-            </select>
-            <select value={view.y} onChange={(e) => setView((v) => ({ ...v, y: Number(e.target.value) }))} className={cn(select, "tabular")}>
+            </Select>
+            <Select value={view.y} onChange={(e) => setView((v) => ({ ...v, y: Number(e.target.value) }))} className="rounded-md py-1 text-[13px] tabular">
               {Array.from({ length: maxY - minY + 1 }, (_, i) => maxY - i).map((y) => (
                 <option key={y} value={y}>
                   {y}
                 </option>
               ))}
-            </select>
+            </Select>
             <button type="button" onClick={() => go(0, 1)} aria-label={s.next} className="grid size-7 place-items-center rounded-md text-dim hover:bg-panel-hover hover:text-text">
               <ChevronRight className="size-4" />
             </button>

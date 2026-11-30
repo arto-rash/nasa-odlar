@@ -8,6 +8,7 @@ import { fmt, fmtPct } from "@/lib/partners/i18n";
 import type { RiskLevel } from "@/lib/types";
 import { usePartner } from "./context";
 import { RiskBadge } from "./ui";
+import { Select } from "./select";
 
 export type RegionRow = {
   id: string;
@@ -87,13 +88,13 @@ export function RegionsTable({ rows, orderLabel }: { rows: RegionRow[]; orderLab
       <div className="sm:hidden">
         <label className="mb-2 flex items-center gap-2 text-[13px] text-faint">
           {t.regions.sort}
-          <select
+          <Select
             value={`${sort.key}:${sort.desc ? "d" : "a"}`}
             onChange={(e) => {
               const [key, dir] = e.target.value.split(":");
               setSort({ key: key as Key, desc: dir === "d" });
             }}
-            className="flex-1 rounded-lg border border-line-strong bg-bg-elev px-2.5 py-1.5 text-[14px] text-text"
+            wrapperClassName="flex-1"
           >
             {rows.some((r) => r.code) && <option value="code:a">{t.regions.code}</option>}
             {orderLabel && <option value="order:a">{orderLabel}</option>}
@@ -101,7 +102,7 @@ export function RegionsTable({ rows, orderLabel }: { rows: RegionRow[]; orderLab
             <option value="current:d">{t.regions.current}</option>
             <option value="ratio:d">{t.regions.vsAverage}</option>
             <option value="risk:d">{t.regions.risk}</option>
-          </select>
+          </Select>
         </label>
         <ul className="divide-y divide-line/60 rounded-xl border border-line bg-panel">
           {shown.map((r) => (

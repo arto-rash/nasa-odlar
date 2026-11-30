@@ -6,6 +6,7 @@ import { fmtFixed } from "@/lib/partners/i18n";
 import { seasonLabel } from "@/lib/partners/season";
 import { usePartner } from "./context";
 import { SeasonBars, type SeasonBar } from "./charts";
+import { Select } from "./select";
 
 export type RegionCompare = {
   id: string;
@@ -32,17 +33,16 @@ export function PublicCompare({ data, initial }: { data: RegionCompare[]; initia
       <div className="lg:col-span-8">
         <label className="mb-4 flex items-center gap-3 text-[13px] text-faint">
           {t.overview.region}
-          <select
+          <Select
             value={r.id}
             onChange={(e) => setId(e.target.value)}
-            className="rounded-lg border border-line-strong bg-bg-elev px-3 py-1.5 text-[14px] text-text outline-none focus:border-ember-400"
           >
             {data.map((d) => (
               <option key={d.id} value={d.id}>
                 {d.code} · {d.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <p className="text-[15px] font-semibold">

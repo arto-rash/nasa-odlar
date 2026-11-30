@@ -6,6 +6,7 @@ import { cn } from "@/lib/cn";
 import { fmt, fmtDate } from "@/lib/partners/i18n";
 import { guessColumns, readFile, toFires, utmZones, type Fire, type Mapping, type Table } from "@/lib/partners/tabular";
 import { usePartner } from "./context";
+import { Select } from "./select";
 
 type Result = { status: "detected" | "missed" | "before" | "unchecked"; n?: number };
 const SIZES: [number, number, string][] = [
@@ -120,10 +121,11 @@ export function UploadCompare() {
               {cols.map((c) => (
                 <label key={c} className="text-[12px] text-faint">
                   {c}
-                  <select
+                  <Select
                     value={map[c] ?? ""}
                     onChange={(e) => setMap({ ...map, [c]: e.target.value === "" ? undefined : Number(e.target.value) })}
-                    className="mt-1 w-full rounded-lg border border-line-strong bg-bg-elev px-2 py-1.5 text-[13px] text-text"
+                    wrapperClassName="mt-1 w-full"
+                    className="text-[13px]"
                   >
                     <option value="">–</option>
                     {table.header.map((h, i) => (
@@ -131,19 +133,19 @@ export function UploadCompare() {
                         {h || `#${i + 1}`}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
               ))}
               {hasUtm && map.zone == null && (
                 <label className="text-[12px] text-faint">
                   {t.uploadZone}
-                  <select value={zone} onChange={(e) => setZone(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-line-strong bg-bg-elev px-2 py-1.5 text-[13px] text-text">
+                  <Select value={zone} onChange={(e) => setZone(Number(e.target.value))} wrapperClassName="mt-1 w-full" className="text-[13px]">
                     {zones.map((z) => (
                       <option key={z} value={z}>
                         {z} {partner.bounds[1][1] < 0 ? "S" : "N"}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
               )}
             </div>
