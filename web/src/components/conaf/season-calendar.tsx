@@ -1,0 +1,128 @@
+"use client";
+
+import { useId, useMemo, useState } from "react";
+import { HatchDefs, CellLegend, spreadOpacity } from "@/components/charts/cell-style";
+import { ChartTooltip, TipRow } from "@/components/charts/tooltip";
+import { useTheme } from "@/components/layout/theme-toggle";
+import { cn } from "@/lib/cn";
+import { heat, heatScale, isActiveWeek } from "@/lib/colors";
+import { DICT, fmt, fmtDate, seasonLabel, type Lang } from "@/lib/conaf/i18n";
+import { MONTH_STARTS, SEASON_WEEKS } from "@/lib/conaf/season";
+import { useSize } from "@/lib/use-size";
+
+type Props = {
+  seasons: number[];
+  matrix: number[][];
+  raw: number[][];
+  spread: number[][];
+  state: number[][];
+  lang: Lang;
+};
+
+/** Week of the season → its Monday (ISO), for the tooltip. */
+function weekDate(season: number, w: number): string {
+  const d = new Date(Date.UTC(season, 6, 1 + w * 7));
+  const back = (d.getUTCDay() + 6) % 7; // to Monday
+  d.setUTCDate(d.getUTCDate() - back);
+  return d.toISOString().slice(0, 10);
+}
+
+export function SeasonCalendar({ seasons, matrix, raw, spread, state, lang }: Props) {
+  const t = DICT[lang];
+  const [theme] = useTheme();
+  const hatch = `hatch-${useId().replace(/:/g, "")}`;
+  const [ref, { width }] = useSize<HTMLDivElement>();
+  const [mode, setMode] = useState<"corrected" | "raw">("corrected");
+  const [hover, setHover] = useState<{ si: number; w: number; x: number; y: number } | null>(null);
+  // most recent season on top
+  const order = useMemo(() => seasons.map((_, i) => seasons.length - 1 - i), [seasons]);
+  const data = mode === "raw" ? raw : matrix;
+  const scale = useMemo(() => heatScale(matrix.flat()), [matrix]);
+  const left = 64;
+  const top = 20;
+  const cw = Math.max(5, (width - left - 4) / SEASON_WEEKS);
+  const ch = Math.max(9, Math.min(15, cw * 0.85));
+  const height = top + seasons.length * ch + 4;
+  const empty = theme === "dark" ? "rgb(255 240 225 / 0.035)" : "rgb(40 25 10 / 0.05)";
+
+  return (
+    <div>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex rounded-full border border-line p-0.5 text-[13px]">
+          {(["corrected", "raw"] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => setMode(m)}
+              className={cn("rounded-full px-3 py-1 transition", mode === m ? "bg-panel-hover text-text" : "text-faint hover:text-text")}
+            >
+              {m === "corrected" ? t.region.value : t.region.raw}
+            </button>
+          ))}
+        </div>
+        <CellLegend labels={{ noData: t.region.noData, reduced: "", lessCertain: t.region.lessCertain }} reduced={false} />
+      </div>
+      <div ref={ref} className="relative">
+        {width > 0 && (
+          <svg width={width} height={height} className="block" onPointerLeave={() => setHover(null)}>
+            <defs>
+              <HatchDefs id={hatch} />
+            </defs>
+            {MONTH_STARTS.map((w, m) => (
+              <text key={m} x={left + w * cw} y={12} className="fill-faint text-[11.5px]">
+                {t.months[m]}
+              </text>
+            ))}
+            {order.map((si, row) => (
+              <g key={seasons[si]}>
+                <text x={left - 8} y={top + row * ch + ch / 2} textAnchor="end" dominantBaseline="middle" className="fill-faint text-[10px] tabular-nums">
+                  {seasonLabel(seasons[si])}
+                </text>
+                {data[si].map((v, w) => {
+                  const observed = state[si][w] === 0;
+                  return (
+                    <rect
+                      key={w}
+                      x={left + w * cw + 0.5}
+                      y={top + row * ch + 0.5}
+                      width={cw - 1}
+                      height={ch - 1}
+                      rx={1.5}
+                      fill={!observed ? `url(#${hatch})` : isActiveWeek(v) ? heat(scale(v), theme) : empty}
+                      fillOpacity={observed && mode === "corrected" ? spreadOpacity(spread[si][w]) : 1}
+                      stroke={hover && hover.si === si && hover.w === w ? "var(--text)" : "none"}
+                      onPointerEnter={() => setHover({ si, w, x: left + w * cw + cw / 2, y: top + row * ch + ch / 2 })}
+                    />
+                  );
+                })}
+              </g>
+            ))}
+          </svg>
+        )}
+        <ChartTooltip show={!!hover} x={hover?.x ?? 0} y={hover?.y ?? 0} width={width}>
+          {hover && (
+            <>
+              <p className="mb-1 font-medium text-text">
+                {t.region.season} {seasonLabel(seasons[hover.si])} · {fmtDate(weekDate(seasons[hover.si], hover.w), lang)}
+              </p>
+              {state[hover.si][hover.w] !== 0 ? (
+                <p className="text-dim">{t.region.noData}</p>
+              ) : (
+                <>
+                  <TipRow label={t.region.value} value={fmt(matrix[hover.si][hover.w], lang, 1)} />
+                  {spread[hover.si][hover.w] > 0 && (
+                    <TipRow
+                      label={t.region.range}
+                      value={`± ${fmt(spread[hover.si][hover.w] * matrix[hover.si][hover.w], lang, 1)}`}
+                    />
+                  )}
+                  <TipRow label={t.region.raw} value={fmt(raw[hover.si][hover.w], lang)} />
+                </>
+              )}
+            </>
+          )}
+        </ChartTooltip>
+      </div>
+    </div>
+  );
+}

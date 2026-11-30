@@ -6,6 +6,7 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 const nextConfig: NextConfig = {
   output: "standalone", // self-hosted: node server.js (see .github/workflows/deploy-web.yml)
   reactStrictMode: true,
+  allowedDevOrigins: ["conaf.localhost"], // the CONAF pilot in development: http://conaf.localhost:3000
   turbopack: {
     rules: {
       "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" },
