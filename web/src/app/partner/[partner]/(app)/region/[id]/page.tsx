@@ -1,4 +1,4 @@
-import { Download } from "lucide-react";
+import { ArrowRight, Download } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -101,7 +101,7 @@ export default async function PartnerRegion({ params }: { params: Params }) {
             <Download className="size-4" /> {t.export.season.split(" (")[0]} (CSV)
           </a>
           <Link href={`/download?area=${area}`} className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong px-3 py-1.5 text-text hover:bg-panel-hover">
-            {t.nav.export} →
+            <Download className="size-4" /> {t.nav.export}
           </Link>
         </div>
       </div>
@@ -144,7 +144,9 @@ export default async function PartnerRegion({ params }: { params: Params }) {
           <p className="mt-3 text-[13px] text-dim">
             {t.data.agreement}: <b className="tabular text-text">{fmtFixed(agree.odlar, lang)}</b> ({t.data.agreementRaw}: {fmtFixed(agree.raw, lang)}),{" "}
             {agree.n} {t.data.seasonsCompared} ({seasonLabel(agree.first!, start)} – {seasonLabel(agree.last!, start)}).{" "}
-            <Link href="/data" className="text-accent-text hover:underline">{t.nav.data} →</Link>
+            <Link href="/data" className="inline-flex items-center gap-1 text-accent-text hover:underline">
+              {t.nav.data} <ArrowRight className="size-3.5" />
+            </Link>
           </p>
         )}
       </Card>

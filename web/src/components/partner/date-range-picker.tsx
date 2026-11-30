@@ -105,20 +105,20 @@ export function DateRangePicker({
         <Popover.Content
           align="start"
           sideOffset={6}
-          className="z-50 w-[300px] rounded-xl border border-line-strong bg-panel-solid p-3 text-text shadow-2xl"
+          className="z-50 w-[336px] rounded-xl border border-line-strong bg-panel-solid p-3 text-text shadow-2xl"
         >
           <div className="mb-2 flex items-center gap-1.5">
             <button type="button" onClick={() => go(0, -1)} aria-label={s.prev} className="grid size-7 place-items-center rounded-md text-dim hover:bg-panel-hover hover:text-text">
               <ChevronLeft className="size-4" />
             </button>
-            <Select value={view.m} onChange={(e) => setView((v) => ({ ...v, m: Number(e.target.value) }))} wrapperClassName="flex-1" className="rounded-md py-1 text-[13px] capitalize">
+            <Select value={view.m} onChange={(e) => setView((v) => ({ ...v, m: Number(e.target.value) }))} wrapperClassName="min-w-0 flex-1" className="rounded-md py-1 pl-2.5 pr-8 text-[13px] capitalize">
               {months.map((name, i) => (
                 <option key={i} value={i}>
                   {name}
                 </option>
               ))}
             </Select>
-            <Select value={view.y} onChange={(e) => setView((v) => ({ ...v, y: Number(e.target.value) }))} className="rounded-md py-1 text-[13px] tabular">
+            <Select value={view.y} onChange={(e) => setView((v) => ({ ...v, y: Number(e.target.value) }))} className="rounded-md py-1 pl-2.5 pr-8 text-[13px] tabular">
               {Array.from({ length: maxY - minY + 1 }, (_, i) => maxY - i).map((y) => (
                 <option key={y} value={y}>
                   {y}
