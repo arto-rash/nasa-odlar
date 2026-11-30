@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CurveLegend, SeasonBars, SeasonCurve, type SeasonBar } from "@/components/partner/charts";
-import { SeasonCalendar } from "@/components/partner/season-calendar";
+import { CalendarPanel, type WeekRow } from "@/components/partner/calendar-panel";
 import { Card, Delta, RiskBadge, Stat } from "@/components/partner/ui";
 import { groupRisk, groupWeekly, seasonCalendar, seasonCurves, seasonToDate, seasonTotals, unitRisk, unitsMeta, unitWeekly } from "@/lib/partners/data";
 import { fmt, fmtDate, fmtFixed } from "@/lib/partners/i18n";
@@ -42,6 +42,9 @@ export default async function PartnerRegion({ params }: { params: Params }) {
     Promise.all(units.map(async (u) => ({ u, d: await unitRisk(u.slug) }))),
   ]);
   const cal = seasonCalendar(rows, start);
+  // compact weekly rows for the date search (rounded: ~25 years × 52 weeks)
+  const r1 = (v: number) => Math.round(v * 10) / 10;
+  const weekRows: WeekRow[] = rows.map((w) => [w.week, r1(w.harmonized), r1(w.lo), r1(w.hi), w.naive]);
   const totals = seasonTotals(rows, start);
   const td = seasonToDate(rows, start);
   const curves = seasonCurves(rows, start);
@@ -121,7 +124,7 @@ export default async function PartnerRegion({ params }: { params: Params }) {
       )}
 
       <Card title={t.region.calendar} lead={t.region.calendarLead}>
-        <SeasonCalendar seasons={cal.seasons} matrix={cal.matrix} raw={cal.raw} spread={cal.spread} state={cal.state} />
+        <CalendarPanel cal={{ seasons: cal.seasons, matrix: cal.matrix, raw: cal.raw, spread: cal.spread, state: cal.state }} weeks={weekRows} area={area} />
       </Card>
 
       <Card

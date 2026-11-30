@@ -22,6 +22,10 @@ type Props = {
   raw: number[][];
   spread: number[][];
   state: number[][];
+  /** weeks to outline, as "seasonIndex:week" (the date search) */
+  highlight?: Set<string>;
+  /** a click on an observed week */
+  onCell?: (si: number, w: number) => void;
 };
 
 /** Week of the season → its Monday (ISO), for the tooltip. */
@@ -32,7 +36,7 @@ function weekDate(season: number, w: number, start: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-export function SeasonCalendar({ seasons, matrix, raw, spread, state }: Props) {
+export function SeasonCalendar({ seasons, matrix, raw, spread, state, highlight, onCell }: Props) {
   const { partner, lang, t } = usePartner();
   const start = partner.seasonStart;
   const [theme] = useTheme();
@@ -44,6 +48,12 @@ export function SeasonCalendar({ seasons, matrix, raw, spread, state }: Props) {
   const order = useMemo(() => seasons.map((_, i) => seasons.length - 1 - i), [seasons]);
   const data = mode === "raw" ? raw : matrix;
   const scale = useMemo(() => heatScale(matrix.flat()), [matrix]);
+  // the value at the top of the scale (heatScale: square root up to the 98th percentile of
+  // active weeks), so the legend can name real numbers
+  const scaleTop = useMemo(() => {
+    const v = matrix.flat().filter(isActiveWeek).sort((a, b) => a - b);
+    return Math.max(1, v.length ? v[Math.min(v.length - 1, Math.floor(v.length * 0.98))] : 1);
+  }, [matrix]);
   const left = 64;
   const top = 20;
   const cw = Math.max(5, (width - left - 4) / SEASON_WEEKS);
@@ -66,7 +76,22 @@ export function SeasonCalendar({ seasons, matrix, raw, spread, state }: Props) {
             </button>
           ))}
         </div>
-        <CellLegend labels={{ noData: t.region.noData, reduced: "" }} reduced={false} />
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          {/* colour scale: what light and dark cells mean, in detections per week */}
+          <div className="flex items-center gap-2 text-[12px] text-faint" aria-label={t.region.scale}>
+            <span>{t.region.scaleLess}</span>
+            <div className="w-[150px]">
+              <div className="h-2.5 rounded-sm" style={{ background: `linear-gradient(90deg, ${[0.02, 0.2, 0.4, 0.6, 0.8, 1].map((x) => cellHeat(x, theme)).join(",")})` }} />
+              <div className="mt-0.5 flex justify-between tabular text-[10.5px]">
+                <span>0</span>
+                <span>{fmt(scaleTop / 4, lang)}</span>
+                <span>≥ {fmt(scaleTop, lang)}</span>
+              </div>
+            </div>
+            <span>{t.region.scaleMore}</span>
+          </div>
+          <CellLegend labels={{ noData: t.region.noData, reduced: "" }} reduced={false} />
+        </div>
       </div>
       <div ref={ref} className="relative">
         {width > 0 && (
@@ -96,7 +121,10 @@ export function SeasonCalendar({ seasons, matrix, raw, spread, state }: Props) {
                       height={ch - 1}
                       rx={1.5}
                       fill={ahead ? "transparent" : !observed ? `url(#${hatch})` : isActiveWeek(v) ? cellHeat(scale(v), theme) : empty}
-                      stroke={hover && hover.si === si && hover.w === w ? "var(--text)" : "none"}
+                      stroke={highlight?.has(`${si}:${w}`) || (hover && hover.si === si && hover.w === w) ? "var(--text)" : "none"}
+                      strokeWidth={highlight?.has(`${si}:${w}`) ? 2 : 1}
+                      style={{ cursor: onCell && observed ? "pointer" : undefined }}
+                      onClick={() => observed && onCell?.(si, w)}
                       onPointerEnter={() => setHover({ si, w, x: left + w * cw + cw / 2, y: top + row * ch + ch / 2 })}
                     />
                   );
