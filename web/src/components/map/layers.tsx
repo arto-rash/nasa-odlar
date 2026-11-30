@@ -236,7 +236,8 @@ export function RegionsLayer({
   const map = useMap();
   const lc = useLayerColors();
   const regionTheme = useMapTheme();
-  const scopeRegionLine = useExploreScope()?.light?.regionLine;
+  const regionScope = useExploreScope();
+  const scopeRegionLine = regionScope?.light?.regionLine;
   const paperLine = regionTheme === "light" ? scopeRegionLine : undefined;
   useGeoJson("regions", geojson, { promoteId: "id" });
   const filter: ExpressionSpecification = leafOnly ? ["!=", ["get", "level"], "country"] : ["==", ["get", "level"], "country"];
@@ -279,8 +280,9 @@ export function RegionsLayer({
       layout: { visibility: vis },
       paint: {
         "line-color": mode === "risk" ? lc.riskLine : (paperLine ?? lc.regionLine),
-        "line-opacity": mode === "risk" ? 0.55 : 0.28,
-        "line-width": ["interpolate", ["linear"], ["zoom"], 5, 0.4, 10, 1.2],
+        // a partner map shows one country: its provinces are the map, visible from the first view
+        "line-opacity": mode === "risk" ? 0.55 : regionScope ? 0.7 : 0.28,
+        "line-width": regionScope ? ["interpolate", ["linear"], ["zoom"], 3, 0.7, 6, 1, 10, 1.5] : ["interpolate", ["linear"], ["zoom"], 5, 0.4, 10, 1.2],
       },
     },
     "places",

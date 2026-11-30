@@ -95,21 +95,25 @@ export function useViewportRegions(): { geojson: FeatureCollection | null; count
       map.off("moveend", update);
     };
   }, [map]);
-  // a partner's Explore shows only its country's regions (see explore/scope.tsx)
-  const country = useExploreScope()?.country;
-  const { data } = useQuery({
-    ...regionsViewQuery(view?.zoom, view?.bbox, country),
-    enabled: view !== null,
+  // a partner's Explore shows only its country's regions (see explore/scope.tsx); when it
+  // brings its own shapes (one small file for the whole country) they serve every zoom
+  const scope = useExploreScope();
+  const own = scope && scope.regions !== undefined;
+  const { data: fetched } = useQuery({
+    ...regionsViewQuery(view?.zoom, view?.bbox, scope?.country),
+    enabled: view !== null && !own,
     placeholderData: keepPreviousData,
   });
+  const data = own ? (scope.regions ?? undefined) : fetched;
   // decided by what is shown (the previous answer stays up while a new zoom loads)
   const countries = !!data && data.features.length > 0 && data.features.every((f) => f.properties?.level === "country");
   return { geojson: data ?? null, countries };
 }
 
 /** One country's outline and provinces (~500 m detail), e.g. Azerbaijan's signature glow. */
-export function useCountryShape(country = "az"): FeatureCollection | null {
+export function useCountryShape(country = "az", enabled = true): FeatureCollection | null {
   const { data } = useQuery({
+    enabled,
     queryKey: ["regions-country", country],
     queryFn: () => http<FeatureCollection>(`/regions/geojson?country=${country}&zoom=5`),
     staleTime: 30 * 60_000,

@@ -53,7 +53,10 @@ export function ExploreClient({
   const qc = useQueryClient();
   // a partner dashboard limits Explore to its country (see scope.tsx); odlar.app never sets it
   const scope = useExploreScope();
-  const signature = useCountryShape(scope?.country ?? "az");
+  // (a partner with its own light shapes reuses them: the full-detail country file is ~2.5 MB)
+  const ownShapes = scope?.regions !== undefined;
+  const fetchedSignature = useCountryShape(scope?.country ?? "az", !ownShapes);
+  const signature = ownShapes ? (scope?.regions ?? null) : fetchedSignature;
   // a partner's light map has its own sensor colours: the chips show them
   const [uiTheme] = useTheme();
   const paperDots = scope?.light && uiTheme === "light" ? scope.light : undefined;

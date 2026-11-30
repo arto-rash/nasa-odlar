@@ -4,7 +4,8 @@ import * as Tooltip from "@radix-ui/react-tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import type { FeatureCollection } from "geojson";
+import { useEffect, useState } from "react";
 import { ExploreScopeProvider } from "@/components/explore/scope";
 import es from "@/lib/partners/explore-es.json";
 import type { TimelinePoint } from "@/lib/types";
@@ -31,12 +32,45 @@ export function PartnerExplore({ timeline, initialWeek }: { timeline: TimelinePo
   // Explore's text in Spanish where the dashboard is in Spanish; English otherwise.
   // The locale stays "en" so its links ("/region/…") match the dashboard's own paths.
   const messages = lang === "es" ? { ...en, ...es } : en;
+  // the country's provinces, once: the light shapes of the dashboard (~190 KB) with each
+  // province's live properties (~25 KB), so borders show at every zoom with no waiting
+  const [regions, setRegions] = useState<FeatureCollection | null>(null);
+  useEffect(() => {
+    let alive = true;
+    type Row = { id: number; slug: string; name_en: string; name_az: string; country: string; country_name_en: string; country_name_az: string; level: string; risk?: { probability: number; level: string } | null };
+    Promise.all([
+      fetch(partner.shapes.units).then((r) => r.json() as Promise<FeatureCollection>),
+      fetch(`/api/v1/regions?country=${partner.country}&lite=1`).then((r) => r.json() as Promise<Row[]>),
+    ])
+      .then(([shapes, rows]) => {
+        const bySlug = new Map(rows.map((r) => [r.slug, r]));
+        const names = new Map(partner.groups.flatMap((g) => g.units.map((u) => [u.slug, u.name] as const)));
+        const features = shapes.features.flatMap((f) => {
+          const r = bySlug.get(String(f.properties?.id));
+          if (!r) return [];
+          const name = names.get(r.slug) ?? r.name_en;
+          return [{
+            ...f,
+            properties: {
+              id: r.id, slug: r.slug, name_en: name, name_az: name, country: r.country,
+              country_name_en: r.country_name_en, country_name_az: r.country_name_az, level: r.level,
+              probability: r.risk?.probability ?? null, risk_level: r.risk?.level ?? null,
+            },
+          }];
+        });
+        if (alive) setRegions({ type: "FeatureCollection", features });
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [partner.shapes.units, partner.country, partner.groups]);
   return (
     <div className="fixed inset-x-0 bottom-0 top-[61px] z-0 lg:left-[264px] lg:top-0">
       <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
         <QueryClientProvider client={client}>
           <Tooltip.Provider delayDuration={120} skipDelayDuration={300}>
-            <ExploreScopeProvider value={{ country: partner.country, bounds: partner.bounds, light: PAPER_MAP }}>
+            <ExploreScopeProvider value={{ country: partner.country, bounds: partner.bounds, light: PAPER_MAP, regions }}>
               <ExploreClient timeline={timeline} initialWeek={initialWeek} />
             </ExploreScopeProvider>
           </Tooltip.Provider>

@@ -14,6 +14,9 @@ export type ExploreScope = {
   /** Light basemap only: a colour per sensor, age shown by fading (fresh solid, older
    *  translucent), no glow, a thin outline; plus a quieter colour for region borders. */
   light?: { modis: string; viirs: string; outline: string; regionLine: string };
+  /** The country's province shapes with live properties (id, slug, names, risk_level),
+   *  loaded once: used at every zoom instead of the per-view shape queries. null while loading. */
+  regions?: import("geojson").FeatureCollection | null;
 };
 
 const ScopeCtx = createContext<ExploreScope | null>(null);
