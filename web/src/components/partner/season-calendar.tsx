@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
-import { HatchDefs, CellLegend, spreadOpacity } from "@/components/charts/cell-style";
+import { HatchDefs, CellLegend } from "@/components/charts/cell-style";
 import { ChartTooltip, TipRow } from "@/components/charts/tooltip";
 import { useTheme } from "@/components/layout/theme-toggle";
 import { cn } from "@/lib/cn";
@@ -61,7 +61,7 @@ export function SeasonCalendar({ seasons, matrix, raw, spread, state }: Props) {
             </button>
           ))}
         </div>
-        <CellLegend labels={{ noData: t.region.noData, reduced: "", lessCertain: t.region.lessCertain }} reduced={false} />
+        <CellLegend labels={{ noData: t.region.noData, reduced: "" }} reduced={false} />
       </div>
       <div ref={ref} className="relative">
         {width > 0 && (
@@ -90,7 +90,6 @@ export function SeasonCalendar({ seasons, matrix, raw, spread, state }: Props) {
                       height={ch - 1}
                       rx={1.5}
                       fill={!observed ? `url(#${hatch})` : isActiveWeek(v) ? heat(scale(v), theme) : empty}
-                      fillOpacity={observed && mode === "corrected" ? spreadOpacity(spread[si][w]) : 1}
                       stroke={hover && hover.si === si && hover.w === w ? "var(--text)" : "none"}
                       onPointerEnter={() => setHover({ si, w, x: left + w * cw + cw / 2, y: top + row * ch + ch / 2 })}
                     />
@@ -124,6 +123,8 @@ export function SeasonCalendar({ seasons, matrix, raw, spread, state }: Props) {
           )}
         </ChartTooltip>
       </div>
+      {/* uncertainty is told in words and in the tooltip's ± range: faded cells read as other colours */}
+      <p className="mt-3 text-[12.5px] text-faint">{t.region.lessCertain}</p>
     </div>
   );
 }
