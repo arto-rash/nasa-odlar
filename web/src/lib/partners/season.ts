@@ -5,8 +5,10 @@
 
 export type Week = { week: string; modis: number; viirs: number; naive: number; harmonized: number; lo: number; hi: number; method: string };
 
-/** Columns of the season calendar: week 0 starts on the 1st of the start month; week 52 holds the last days. */
-export const SEASON_WEEKS = 53;
+/** Columns of the season calendar: week 0 starts on the 1st of the start month. A season has a
+ *  53rd Monday only about one year in seven; that week joins the last column (as on odlar.app),
+ *  so no column is empty in most seasons. */
+export const SEASON_WEEKS = 52;
 
 export function seasonOf(iso: string, start: number): number {
   const y = Number(iso.slice(0, 4));

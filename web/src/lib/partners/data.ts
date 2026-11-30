@@ -140,7 +140,7 @@ export type SeasonCalendar = {
   matrix: number[][];
   raw: number[][];
   spread: number[][];
-  /** -1 not observed (before the record or not yet), 0 observed */
+  /** 0 observed, -1 before the satellite record, -2 not yet (the weeks ahead) */
   state: number[][];
   lastWeek: string;
 };
@@ -163,6 +163,9 @@ export function seasonCalendar(rows: Week[], start: number): SeasonCalendar {
     spread[si][w] = r.harmonized > 0 ? (r.hi - r.lo) / 2 / r.harmonized : 0;
     state[si][w] = 0;
   }
+  // the rest of the current season has not happened: blank, not "no observation"
+  const cur = seasons.length - 1;
+  for (let w = seasonWeek(lastWeek, start) + 1; w < SEASON_WEEKS; w++) state[cur][w] = -2;
   return { seasons, matrix, raw, spread, state, lastWeek };
 }
 

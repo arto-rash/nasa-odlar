@@ -81,6 +81,7 @@ export function SeasonCalendar({ seasons, matrix, raw, spread, state }: Props) {
                 </text>
                 {data[si].map((v, w) => {
                   const observed = state[si][w] === 0;
+                  const ahead = state[si][w] === -2;
                   return (
                     <rect
                       key={w}
@@ -89,7 +90,7 @@ export function SeasonCalendar({ seasons, matrix, raw, spread, state }: Props) {
                       width={cw - 1}
                       height={ch - 1}
                       rx={1.5}
-                      fill={!observed ? `url(#${hatch})` : isActiveWeek(v) ? heat(scale(v), theme) : empty}
+                      fill={ahead ? "transparent" : !observed ? `url(#${hatch})` : isActiveWeek(v) ? heat(scale(v), theme) : empty}
                       stroke={hover && hover.si === si && hover.w === w ? "var(--text)" : "none"}
                       onPointerEnter={() => setHover({ si, w, x: left + w * cw + cw / 2, y: top + row * ch + ch / 2 })}
                     />
@@ -106,7 +107,7 @@ export function SeasonCalendar({ seasons, matrix, raw, spread, state }: Props) {
                 {t.region.season} {seasonLabel(seasons[hover.si], start)} · {fmtDate(weekDate(seasons[hover.si], hover.w, start), lang)}
               </p>
               {state[hover.si][hover.w] !== 0 ? (
-                <p className="text-dim">{t.region.noData}</p>
+                <p className="text-dim">{state[hover.si][hover.w] === -2 ? t.region.notYet : t.region.beforeRecord}</p>
               ) : (
                 <>
                   <TipRow label={t.region.value} value={fmt(matrix[hover.si][hover.w], lang, 1)} />
