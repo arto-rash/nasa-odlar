@@ -45,6 +45,12 @@ export const LAYER_COLORS = {
   },
 } as const;
 
+/** A zoom interpolation with every stop's output multiplied by ``factor``. */
+export function scaleStops(expr: ExpressionSpecification, factor: number): ExpressionSpecification {
+  const [op, how, input, ...stops] = expr as unknown[];
+  return [op, how, input, ...stops.map((v, i) => (i % 2 === 0 ? v : ["*", factor, v]))] as unknown as ExpressionSpecification;
+}
+
 export const useLayerColors = () => LAYER_COLORS[useMapTheme()];
 
 /** Keep a GeoJSON source in sync with `data`. */
@@ -134,7 +140,9 @@ export function HotspotLayer({ points, visible = true, sensors = { M: true, V: t
     type: "circle",
     source: "hotspots",
     layout: { visibility: visible && onImagery ? "visible" : "none" },
-    paint: { "circle-radius": ["*", 1.15, glowRadius], "circle-color": "#120804", "circle-blur": 0.9, "circle-opacity": ["*", 0.45, fade] },
+    // 1.15× the glow, scaled inside each zoom stop: MapLibre only accepts "zoom" in a
+    // top-level interpolate, so wrapping glowRadius in "*" made it reject the layer
+    paint: { "circle-radius": scaleStops(glowRadius, 1.15), "circle-color": "#120804", "circle-blur": 0.9, "circle-opacity": ["*", 0.45, fade] },
   });
   useLayer({
     id: "hotspots-glow",

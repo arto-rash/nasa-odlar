@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { scaleStops } from "@/components/map/layers";
 import { regionsViewQuery } from "@/lib/map-data";
 import { dictFor } from "@/lib/partners/i18n";
 import { allUnits, listPartners, partnerForHost } from "@/lib/partners/registry";
@@ -26,6 +27,13 @@ describe("odlar.app's Explore is unchanged without a partner scope", () => {
   it("asks for region shapes exactly as before", () => {
     expect(regionsViewQuery(6, "40,35,50,45").queryKey).toEqual(["regions-view", 6, "40,35,50,45"]);
     expect(regionsViewQuery(6, "40,35,50,45", "cl").queryKey).toEqual(["regions-view", 6, "40,35,50,45", "cl"]);
+  });
+});
+
+describe("map layers", () => {
+  it("scales a zoom interpolation inside its stops (zoom must stay top-level)", () => {
+    const r = scaleStops(["interpolate", ["linear"], ["zoom"], 5, 2, 10, ["get", "x"]], 1.5);
+    expect(r).toEqual(["interpolate", ["linear"], ["zoom"], 5, ["*", 1.5, 2], 10, ["*", 1.5, ["get", "x"]]]);
   });
 });
 
