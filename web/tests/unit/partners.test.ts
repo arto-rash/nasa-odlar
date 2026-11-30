@@ -119,7 +119,13 @@ describe("session cookie", () => {
     const token = (await signSession("conaf", "a@b.cl"))!;
     expect(await readSession("conaf", token)).toBe("a@b.cl");
     expect(await readSession("other", token)).toBeNull();
-    expect(await readSession("conaf", token.replace(/.$/, (c) => (c === "A" ? "B" : "A")))).toBeNull();
+    // a changed payload (another email, same signature) must fail; the signature's last
+    // base64 character only carries padding bits, so tampering there proves nothing
+    const [, sig] = token.split(".");
+    const forged = Buffer.from(JSON.stringify({ p: "conaf", e: "x@b.cl", x: Date.now() + 3600_000 })).toString("base64url");
+    expect(await readSession("conaf", `${forged}.${sig}`)).toBeNull();
+    const flipped = sig.slice(0, 5) + (sig[5] === "A" ? "B" : "A") + sig.slice(6);
+    expect(await readSession("conaf", `${token.split(".")[0]}.${flipped}`)).toBeNull();
     expect(await readSession("conaf", undefined)).toBeNull();
   });
 });
