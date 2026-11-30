@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Search } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Search } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
@@ -32,7 +32,8 @@ const ratio = (r: RegionRow) => (r.average > 0 ? r.current / r.average - 1 : r.c
 export function RegionsTable({ rows, orderLabel }: { rows: RegionRow[]; orderLabel: string | null }) {
   const { lang, t } = usePartner();
   const [q, setQ] = useState("");
-  const [sort, setSort] = useState<{ key: Key; desc: boolean }>({ key: "name", desc: false });
+  // by the partner's own codes when it has them (I, II, III … for Chile), otherwise by name
+  const [sort, setSort] = useState<{ key: Key; desc: boolean }>(() => ({ key: rows.some((r) => r.code) ? "code" : "name", desc: false }));
   const shown = useMemo(() => {
     const nq = norm(q.trim());
     const hit = nq ? rows.filter((r) => norm(`${r.name} ${r.code} ${r.units.join(" ")}`).includes(nq)) : rows;
@@ -54,7 +55,7 @@ export function RegionsTable({ rows, orderLabel }: { rows: RegionRow[]; orderLab
         className={cn("inline-flex items-center gap-1 transition hover:text-text", sort.key === key && "text-text")}
       >
         {label}
-        {sort.key === key && (sort.desc ? <ArrowDown className="size-3.5" /> : <ArrowUp className="size-3.5" />)}
+        {sort.key === key ? (sort.desc ? <ArrowDown className="size-3.5" /> : <ArrowUp className="size-3.5" />) : <ArrowUpDown className="size-3 opacity-40" />}
       </button>
     </th>
   );

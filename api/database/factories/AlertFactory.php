@@ -18,7 +18,8 @@ class AlertFactory extends Factory
             'level' => 'high',
             'probability' => 0.42,
             'threshold' => 'high',
-            'as_of' => fake()->unique()->dateTimeBetween('-1 year')->format('Y-m-d'),
+            // unique per day (alerts are unique per subscription and day); a unique timestamp cut to a date was not
+            'as_of' => now()->subDays(fake()->unique()->numberBetween(0, 365))->toDateString(),
             'drivers' => [['code' => 'dry', 'value' => 1.2]],
             'read_at' => null,
         ];
