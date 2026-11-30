@@ -1,0 +1,213 @@
+import "server-only";
+import { api } from "@/lib/upstream";
+import type { RiskLevel } from "@/lib/types";
+import { seasonOf, seasonWeek, SEASON_WEEKS, type Week } from "./season";
+import type { Group, PartnerConfig } from "./types";
+
+export type { Week } from "./season";
+
+// Unit series change once a day; keep parsed copies for 10 minutes so an overview
+// of dozens of units does not refetch and reparse on every request.
+const TTL = 10 * 60_000;
+const memo = new Map<string, { t: number; v: Promise<unknown> }>();
+function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
+  const hit = memo.get(key);
+  if (hit && Date.now() - hit.t < TTL) return hit.v as Promise<T>;
+  const v = load().catch((e) => {
+    memo.delete(key);
+    throw e;
+  });
+  memo.set(key, { t: Date.now(), v });
+  return v;
+}
+
+type ApiWeek = Week & { viirs_n: number; frp_modis: number; frp_viirs: number };
+
+/** One ODLAR region's weekly series (shared by every partner that uses it). */
+export function unitWeekly(slug: string): Promise<Week[]> {
+  return cached(`w:${slug}`, async () => {
+    const rows = await api<ApiWeek[]>(`/regions/${slug}/series/weekly`);
+    return rows.map(({ week, modis, viirs, naive, harmonized, lo, hi, method }) => ({ week, modis, viirs, naive, harmonized, lo, hi, method }));
+  });
+}
+
+/** Sum of several units' weekly series, week by week. Ranges are added too:
+ *  a conservative range for the total (the units' errors are not independent). */
+export function sumWeeks(series: Week[][]): Week[] {
+  const by = new Map<string, Week>();
+  for (const rows of series) {
+    for (const r of rows) {
+      const a = by.get(r.week);
+      if (!a) by.set(r.week, { ...r });
+      else {
+        a.modis += r.modis;
+        a.viirs += r.viirs;
+        a.naive += r.naive;
+        a.harmonized += r.harmonized;
+        a.lo += r.lo;
+        a.hi += r.hi;
+      }
+    }
+  }
+  return [...by.values()].sort((a, b) => a.week.localeCompare(b.week));
+}
+
+export function groupWeekly(p: PartnerConfig, group: Group): Promise<Week[]> {
+  return cached(`g:${p.id}:${group.id}`, async () => sumWeeks(await Promise.all(group.units.map((u) => unitWeekly(u.slug)))));
+}
+
+export const allGroupsWeekly = (p: PartnerConfig) => Promise.all(p.groups.map(async (g) => ({ group: g, rows: await groupWeekly(p, g) })));
+
+export type SeasonTotal = { season: number; harmonized: number; lo: number; hi: number; modis: number; viirs: number; naive: number; weeks: number };
+
+export function seasonTotals(rows: Week[], start: number): SeasonTotal[] {
+  const by = new Map<number, SeasonTotal>();
+  for (const r of rows) {
+    const s = seasonOf(r.week, start);
+    const a = by.get(s) ?? { season: s, harmonized: 0, lo: 0, hi: 0, modis: 0, viirs: 0, naive: 0, weeks: 0 };
+    a.harmonized += r.harmonized;
+    a.lo += r.lo;
+    a.hi += r.hi;
+    a.modis += r.modis;
+    a.viirs += r.viirs;
+    a.naive += r.naive;
+    a.weeks += 1;
+    by.set(s, a);
+  }
+  return [...by.values()].sort((a, b) => a.season - b.season);
+}
+
+export type ToDate = { season: number; current: number; previous: number; average: number; lastWeek: number; lastWeekStart: string };
+
+/** This season so far against the same weeks of earlier seasons (the layout of CONAF's daily report). */
+export function seasonToDate(rows: Week[], start: number): ToDate | null {
+  if (!rows.length) return null;
+  const last = rows[rows.length - 1];
+  const season = seasonOf(last.week, start);
+  const cut = seasonWeek(last.week, start);
+  const sums = new Map<number, number>();
+  for (const r of rows) {
+    if (seasonWeek(r.week, start) > cut) continue;
+    const s = seasonOf(r.week, start);
+    sums.set(s, (sums.get(s) ?? 0) + r.harmonized);
+  }
+  const prev5 = [1, 2, 3, 4, 5].map((k) => sums.get(season - k) ?? 0);
+  return {
+    season,
+    current: sums.get(season) ?? 0,
+    previous: sums.get(season - 1) ?? 0,
+    average: prev5.reduce((a, b) => a + b, 0) / prev5.length,
+    lastWeek: last.harmonized,
+    lastWeekStart: last.week,
+  };
+}
+
+/** Running total through a season, week by week (NaN past the last observed week). */
+export function seasonCumulative(rows: Week[], season: number, start: number): number[] {
+  const weekly = Array.from({ length: SEASON_WEEKS }, () => NaN);
+  for (const r of rows) {
+    if (seasonOf(r.week, start) !== season) continue;
+    const w = seasonWeek(r.week, start);
+    weekly[w] = (Number.isNaN(weekly[w]) ? 0 : weekly[w]) + r.harmonized;
+  }
+  let sum = 0;
+  let seen = false;
+  const last = weekly.reduce((acc, v, i) => (Number.isNaN(v) ? acc : i), -1);
+  return weekly.map((v, i) => {
+    if (i > last) return NaN;
+    if (!Number.isNaN(v)) {
+      sum += v;
+      seen = true;
+    }
+    return seen ? sum : 0;
+  });
+}
+
+export type Curves = { current: number[]; previous: number[]; average: number[]; season: number };
+
+export function seasonCurves(rows: Week[], start: number): Curves | null {
+  if (!rows.length) return null;
+  const season = seasonOf(rows[rows.length - 1].week, start);
+  // finished seasons end on week 51 or 52 depending on the calendar: hold the total to the end
+  const filled = (c: number[]) => c.map((v, i) => (Number.isFinite(v) ? v : c.slice(0, i).reverse().find(Number.isFinite) ?? 0));
+  const prev = [1, 2, 3, 4, 5].map((k) => filled(seasonCumulative(rows, season - k, start)));
+  const average = Array.from({ length: SEASON_WEEKS }, (_, i) => prev.reduce((a, c) => a + c[i], 0) / prev.length);
+  return { season, current: seasonCumulative(rows, season, start), previous: prev[0], average };
+}
+
+export type SeasonCalendar = {
+  seasons: number[];
+  matrix: number[][];
+  raw: number[][];
+  spread: number[][];
+  /** -1 not observed (before the record or not yet), 0 observed */
+  state: number[][];
+  lastWeek: string;
+};
+
+export function seasonCalendar(rows: Week[], start: number): SeasonCalendar {
+  const first = seasonOf(rows[0]?.week ?? "2000-11-06", start);
+  const lastWeek = rows[rows.length - 1]?.week ?? "2000-11-06";
+  const lastSeason = seasonOf(lastWeek, start);
+  const seasons = Array.from({ length: lastSeason - first + 1 }, (_, i) => first + i);
+  const blank = (v: number) => seasons.map(() => Array.from({ length: SEASON_WEEKS }, () => v));
+  const matrix = blank(0);
+  const raw = blank(0);
+  const spread = blank(0);
+  const state = blank(-1);
+  for (const r of rows) {
+    const si = seasonOf(r.week, start) - first;
+    const w = seasonWeek(r.week, start);
+    matrix[si][w] += r.harmonized;
+    raw[si][w] += r.naive;
+    spread[si][w] = r.harmonized > 0 ? (r.hi - r.lo) / 2 / r.harmonized : 0;
+    state[si][w] = 0;
+  }
+  return { seasons, matrix, raw, spread, state, lastWeek };
+}
+
+export type UnitMeta = { slug: string; area: number; probability: number | null; level: RiskLevel | null; expected7: number | null };
+
+/** Area and current 7-day risk of every ODLAR region in the partner's country, in one call. */
+export function unitsMeta(p: PartnerConfig): Promise<Map<string, UnitMeta>> {
+  return cached(`meta:${p.country}`, async () => {
+    type Row = { slug: string; level: string; area_km2: number; risk?: { probability: number; level: RiskLevel; expected7: number } | null };
+    const rows = await api<Row[]>("/regions", { search: `?country=${p.country}&lite=1` });
+    const out = new Map<string, UnitMeta>();
+    for (const r of rows) {
+      if (r.level === "country") continue;
+      out.set(r.slug, { slug: r.slug, area: r.area_km2, probability: r.risk?.probability ?? null, level: r.risk?.level ?? null, expected7: r.risk?.expected7 ?? null });
+    }
+    return out;
+  });
+}
+
+// same cut-offs as ml/odlar/config.py RISK_CUTOFFS
+const LEVELS: [number, RiskLevel][] = [[0.2, "low"], [0.4, "moderate"], [0.6, "high"], [0.8, "very_high"], [1.01, "extreme"]];
+export const levelOf = (p: number): RiskLevel => LEVELS.find(([t]) => p < t)![1];
+
+/** Group risk as ODLAR does for parents: area-weighted mean of its units. */
+export function groupRisk(group: Group, meta: Map<string, UnitMeta>): { probability: number; level: RiskLevel; expected7: number } | null {
+  const us = group.units.map((u) => meta.get(u.slug)).filter((m): m is UnitMeta => !!m && m.probability != null);
+  if (!us.length) return null;
+  const area = us.reduce((a, m) => a + m.area, 0);
+  const probability = us.reduce((a, m) => a + (m.probability ?? 0) * m.area, 0) / area;
+  return { probability, level: levelOf(probability), expected7: us.reduce((a, m) => a + (m.expected7 ?? 0), 0) };
+}
+
+export async function dataEnd(): Promise<string | null> {
+  return cached("status", async () => {
+    const s = await api<{ ml?: { data_end?: string } }>("/status");
+    return s.ml?.data_end ?? null;
+  });
+}
+
+export type RiskDetail = {
+  as_of: string;
+  short: { probability: number; level: RiskLevel; expected7: number; normal7: number | null; recent7: number | null };
+  outlook: { q10: number; q50: number; q90: number; normal: number; signal: "above" | "below" | "normal" };
+};
+
+export function unitRisk(slug: string): Promise<RiskDetail | null> {
+  return cached(`risk:${slug}`, () => api<RiskDetail>(`/regions/${slug}/risk`).catch(() => null));
+}

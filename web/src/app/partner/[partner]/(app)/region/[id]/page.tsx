@@ -1,0 +1,191 @@
+import { Download } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { CurveLegend, SeasonBars, SeasonCurve, type SeasonBar } from "@/components/partner/charts";
+import { SeasonCalendar } from "@/components/partner/season-calendar";
+import { Card, Delta, RiskBadge, Stat } from "@/components/partner/ui";
+import { groupRisk, groupWeekly, seasonCalendar, seasonCurves, seasonToDate, seasonTotals, unitRisk, unitsMeta, unitWeekly } from "@/lib/partners/data";
+import { fmt, fmtDate, fmtFixed } from "@/lib/partners/i18n";
+import { agreement, partnerSeason } from "@/lib/partners/public-stats";
+import { getPartner, groupById, groupName, unitBySlug } from "@/lib/partners/registry";
+import { seasonLabel } from "@/lib/partners/season";
+import { getT, partnerOf } from "@/lib/partners/server";
+
+export const dynamic = "force-dynamic";
+
+type Params = Promise<{ partner: string; id: string }>;
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { partner, id } = await params;
+  const p = getPartner(partner);
+  const g = p && groupById(p, id);
+  const u = p && unitBySlug(p, id);
+  return { title: g ? groupName(g) : u ? u.unit.name : undefined };
+}
+
+/** A group (región) or one of its units (provincia). */
+export default async function PartnerRegion({ params }: { params: Params }) {
+  const p = await partnerOf(params);
+  const { id } = await params;
+  const { lang, t } = await getT(p);
+  const start = p.seasonStart;
+  const group = groupById(p, id);
+  const unit = group ? undefined : unitBySlug(p, id);
+  const parent = group ?? unit?.group;
+  if (!parent) notFound();
+
+  const units = group ? group.units : [unit!.unit];
+  const [rows, meta, risks] = await Promise.all([
+    group ? groupWeekly(p, group) : unitWeekly(unit!.unit.slug),
+    unitsMeta(p),
+    Promise.all(units.map(async (u) => ({ u, d: await unitRisk(u.slug) }))),
+  ]);
+  const cal = seasonCalendar(rows, start);
+  const totals = seasonTotals(rows, start);
+  const td = seasonToDate(rows, start);
+  const curves = seasonCurves(rows, start);
+  const current = td?.season ?? 0;
+  const complete = totals.filter((s) => s.season >= 2001 && s.season < current);
+  const mean = complete.reduce((a, s) => a + s.harmonized, 0) / Math.max(1, complete.length);
+  const record = complete.reduce<(typeof complete)[number] | null>((a, s) => (!a || s.harmonized > a.harmonized ? s : a), null);
+  const risk = group
+    ? groupRisk(group, meta)
+    : (() => {
+        const m = meta.get(unit!.unit.slug);
+        return m?.level ? { level: m.level, probability: m.probability ?? 0 } : null;
+      })();
+  const bars: SeasonBar[] = totals.map((s) => {
+    const c = group ? partnerSeason(p.id, group.id, s.season) : null;
+    return { season: s.season, value: s.harmonized, lo: s.lo, hi: s.hi, raw: s.naive, partial: s.season < 2001 || s.season >= current, partnerHa: c?.ha ?? null, partnerN: c?.n ?? null };
+  });
+  const agree = group && p.publicStats ? agreement(p.id, group.id, complete) : null;
+  const area = group ? group.id : unit!.unit.slug;
+  const exportHref = (kind: string) => `/export?area=${area}&kind=${kind}&format=csv-es`;
+  const code = (g: typeof parent) => (g.code ? `${t.overview.region} ${g.code}` : t.overview.region);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
+        <div>
+          <p className="text-[13px] text-faint">
+            {group ? code(group) : (
+              <>
+                {t.region.province} · <Link href={`/region/${parent.id}`} className="hover:text-text">{code(parent)} {groupName(parent, true)}</Link>
+              </>
+            )}
+          </p>
+          <h1 className="font-display text-[30px] leading-tight sm:text-[36px]">{group ? groupName(group) : unit!.unit.name}</h1>
+          {group && group.units.length > 1 && (
+            <p className="mt-1.5 text-[13.5px] text-faint">
+              {t.region.provinces}:{" "}
+              {group.units.map((u, i) => (
+                <span key={u.slug}>
+                  {i > 0 && <span className="mx-1.5 text-line-strong">/</span>}
+                  <Link href={`/region/${u.slug}`} className="text-dim underline decoration-line-strong underline-offset-4 hover:text-text">
+                    {u.name}
+                  </Link>
+                </span>
+              ))}
+            </p>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13.5px]">
+          <a href={exportHref("weekly")} className="inline-flex items-center gap-1.5 text-dim hover:text-text">
+            <Download className="size-4" /> {t.export.weekly} (CSV)
+          </a>
+          <a href={exportHref("season")} className="inline-flex items-center gap-1.5 text-dim hover:text-text">
+            <Download className="size-4" /> {t.export.season.split(" (")[0]} (CSV)
+          </a>
+          <Link href={`/download?area=${area}`} className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong px-3 py-1.5 text-text hover:bg-panel-hover">
+            {t.nav.export} →
+          </Link>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat
+          label={`${t.overview.seasonToDate} ${td ? seasonLabel(td.season, start) : ""}`}
+          value={fmt(td?.current, lang)}
+          sub={td ? <>{t.overview.average}: <Delta current={td.current} base={td.average} lang={lang} /></> : undefined}
+        />
+        <Stat label={t.overview.risk} value={<RiskBadge level={risk?.level} labels={t.level} className="text-[22px]" />} sub={risk ? `${fmt(risk.probability * 100, lang)}%` : undefined} />
+        <Stat label={t.region.meanSeason} value={fmt(mean, lang)} sub={`${seasonLabel(2001, start)} – ${seasonLabel(current - 1, start)}`} />
+        <Stat label={t.region.record} value={record ? seasonLabel(record.season, start) : "–"} sub={record ? `${fmt(record.harmonized, lang)} ${t.units.detections}` : undefined} />
+      </div>
+
+      {curves && (
+        <Card title={`${t.overview.seasonToDate} ${seasonLabel(curves.season, start)}`} lead={t.overview.vsAverage} action={<CurveLegend />}>
+          <SeasonCurve current={curves.current} previous={curves.previous} average={curves.average} height={220} />
+        </Card>
+      )}
+
+      <Card title={t.region.calendar} lead={t.region.calendarLead}>
+        <SeasonCalendar seasons={cal.seasons} matrix={cal.matrix} raw={cal.raw} spread={cal.spread} state={cal.state} />
+      </Card>
+
+      <Card
+        title={t.region.seasons}
+        lead={t.region.seasonsLead}
+        action={
+          agree ? (
+            <span className="inline-flex items-center gap-3 text-[12.5px] text-faint">
+              <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-[var(--harmonized)]" />ODLAR</span>
+              <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-[var(--viirs)]" />{t.region.partnerHa}</span>
+            </span>
+          ) : undefined
+        }
+      >
+        <SeasonBars data={bars} />
+        {agree && agree.odlar != null && (
+          <p className="mt-3 text-[13px] text-dim">
+            {t.data.agreement}: <b className="tabular text-text">{fmtFixed(agree.odlar, lang)}</b> ({t.data.agreementRaw}: {fmtFixed(agree.raw, lang)}),{" "}
+            {agree.n} {t.data.seasonsCompared} ({seasonLabel(agree.first!, start)} – {seasonLabel(agree.last!, start)}).{" "}
+            <Link href="/data" className="text-accent-text hover:underline">{t.nav.data} →</Link>
+          </p>
+        )}
+      </Card>
+
+      <Card title={t.region.risk} lead={t.region.riskLead}>
+        <div className="-mx-4 overflow-x-auto sm:-mx-5">
+          <table className="w-full min-w-[560px] text-[13.5px]">
+            <thead>
+              <tr className="border-b border-line text-left text-[12px] text-faint">
+                <th className="px-4 py-2 font-normal sm:px-5">{t.region.province}</th>
+                <th className="px-2 py-2 font-normal">{t.overview.risk}</th>
+                <th className="px-2 py-2 text-right font-normal">{t.region.outlook}</th>
+                <th className="px-4 py-2 text-right font-normal sm:px-5">{t.region.usual}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {risks.map(({ u, d }) => (
+                <tr key={u.slug} className="border-b border-line/60 last:border-0">
+                  <td className="px-4 py-2 sm:px-5">
+                    <Link href={`/region/${u.slug}`} className="hover:text-[var(--accent-text)]">{u.name}</Link>
+                  </td>
+                  <td className="px-2 py-2">
+                    {d ? (
+                      <span className="inline-flex items-center gap-2">
+                        <RiskBadge level={d.short.level} labels={t.level} />
+                        <span className="text-[12px] text-faint tabular">{fmt(d.short.probability * 100, lang)}%</span>
+                      </span>
+                    ) : "–"}
+                  </td>
+                  <td className="px-2 py-2 text-right tabular">
+                    {d ? (
+                      <>
+                        {fmt(d.outlook.q50, lang)} <span className="text-[12px] text-faint">({fmt(d.outlook.q10, lang)}–{fmt(d.outlook.q90, lang)})</span>
+                      </>
+                    ) : "–"}
+                  </td>
+                  <td className="px-4 py-2 text-right tabular text-dim sm:px-5">{d ? fmt(d.outlook.normal, lang) : "–"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {risks[0]?.d && <p className="mt-3 text-[12.5px] text-faint">{t.overview.dataThrough} {fmtDate(risks[0].d.as_of, lang)}</p>}
+      </Card>
+    </div>
+  );
+}
