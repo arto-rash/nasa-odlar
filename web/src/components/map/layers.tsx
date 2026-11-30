@@ -241,7 +241,10 @@ export function RegionsLayer({
   const paperLine = regionTheme === "light" ? scopeRegionLine : undefined;
   useGeoJson("regions", geojson, { promoteId: "id" });
   const filter: ExpressionSpecification = leafOnly ? ["!=", ["get", "level"], "country"] : ["==", ["get", "level"], "country"];
-  const vis = visible ? "visible" : "none";
+  // a partner with full-resolution tiles draws everything from those (see BorderTiles); the
+  // simplified shapes stay as the data source (names, risk) but are not drawn or hovered
+  const tiled = !!regionScope?.borders;
+  const vis = visible && !tiled ? "visible" : "none";
   const riskColor: ExpressionSpecification = [
     "match", ["get", "risk_level"],
     "low", RISK_HEX.low, "moderate", RISK_HEX.moderate, "high", RISK_HEX.high, "very_high", RISK_HEX.very_high, "extreme", RISK_HEX.extreme,
@@ -281,8 +284,7 @@ export function RegionsLayer({
       paint: {
         "line-color": mode === "risk" ? lc.riskLine : (paperLine ?? lc.regionLine),
         // a partner map shows one country: its provinces are the map, visible from the first view
-        // (with full-resolution border tiles, those draw the lines: see BorderTiles)
-        "line-opacity": regionScope?.borders ? 0 : mode === "risk" ? 0.55 : regionScope ? 0.7 : 0.28,
+        "line-opacity": mode === "risk" ? 0.55 : regionScope ? 0.7 : 0.28,
         "line-width": regionScope ? ["interpolate", ["linear"], ["zoom"], 3, 0.7, 6, 1, 10, 1.5] : ["interpolate", ["linear"], ["zoom"], 5, 0.4, 10, 1.2],
       },
     },
@@ -335,44 +337,142 @@ export function RegionsLayer({
     <BorderTiles
       tiles={regionScope.borders.tiles}
       maxzoom={regionScope.borders.maxzoom}
+      geojson={geojson}
+      mode={mode}
+      selected={selected}
+      onHover={onHover}
+      onClick={onClick}
       visible={visible}
-      color={mode === "risk" ? lc.riskLine : (paperLine ?? lc.regionLine)}
-      opacity={mode === "risk" ? 0.55 : 0.7}
+      line={mode === "risk" ? lc.riskLine : (paperLine ?? lc.regionLine)}
+      selectedLine={lc.selected}
     />
   ) : null;
 }
 
-/** A partner's province borders at full resolution, from static vector tiles: each zoom
- *  gets the detail it needs, so the lines follow the basemap's borders bend for bend. */
-function BorderTiles({ tiles, maxzoom, visible, color, opacity }: { tiles: string; maxzoom: number; visible: boolean; color: string; opacity: number }) {
+/** A partner's provinces at full resolution, from static vector tiles (layers "provinces",
+ *  feature id = region id, and "borders", each shared edge once): each zoom gets the detail
+ *  it needs, so borders follow the basemap's bend for bend, and the fill, hover, risk and
+ *  forecast colours and the selected outline use the very same geometry. Names and risk
+ *  come from the simplified shapes (``geojson``), matched by region id. */
+function BorderTiles({
+  tiles, maxzoom, geojson, mode, selected, onHover, onClick, visible, line, selectedLine,
+}: {
+  tiles: string;
+  maxzoom: number;
+  geojson: FC | null;
+  mode: RegionMode;
+  selected?: string | null;
+  onHover?: (p: { slug: string; name_az: string; name_en: string; risk_level?: string; probability?: number } | null, e?: MapLayerMouseEvent) => void;
+  onClick?: (slug: string) => void;
+  visible: boolean;
+  line: string;
+  selectedLine: string;
+}) {
   const map = useMap();
+  const SRC = "region-borders";
   useEffect(() => {
     if (!map) return;
-    if (!map.getSource("region-borders")) map.addSource("region-borders", { type: "vector", tiles: [tiles], minzoom: 3, maxzoom });
+    if (!map.getSource(SRC)) map.addSource(SRC, { type: "vector", tiles: [tiles], minzoom: 3, maxzoom });
     return () => {
       try {
-        if (map.getStyle() && map.getSource("region-borders")) {
-          if (map.getLayer("regions-borders")) map.removeLayer("regions-borders");
-          map.removeSource("region-borders");
+        if (map.getStyle() && map.getSource(SRC)) {
+          for (const l of map.getStyle().layers) if ("source" in l && l.source === SRC) map.removeLayer(l.id);
+          map.removeSource(SRC);
         }
       } catch {}
     };
   }, [map, tiles, maxzoom]);
+  const props = useMemo(() => new Map((geojson?.features ?? []).map((f) => [Number(f.properties?.id), f.properties ?? {}])), [geojson]);
+  const riskById = useMemo<ExpressionSpecification | string>(() => {
+    const pairs = [...props].flatMap(([id, p]) => {
+      const c = RISK_HEX[p.risk_level as keyof typeof RISK_HEX];
+      return c ? [id, c] : [];
+    });
+    return pairs.length ? (["match", ["id"], ...pairs, "rgba(0,0,0,0)"] as ExpressionSpecification) : "rgba(0,0,0,0)";
+  }, [props]);
+  const vis = visible ? "visible" : "none";
+  const hover: ExpressionSpecification = ["boolean", ["feature-state", "hover"], false];
+  const fd: ExpressionSpecification = ["coalesce", ["feature-state", "fd"], 0];
+  useLayer(
+    {
+      id: "regions-tile-fill",
+      type: "fill",
+      source: SRC,
+      "source-layer": "provinces",
+      layout: { visibility: vis },
+      paint: {
+        "fill-color":
+          mode === "risk" ? riskById : mode === "forecast" ? (["interpolate", ["linear"], fd, ...FORECAST_STOPS.flat()] as ExpressionSpecification) : "#ff7a2a",
+        "fill-opacity":
+          mode === "forecast"
+            ? ["case", ["<", fd, 0.01], 0, hover, 0.85, 0.66]
+            : mode === "risk"
+              ? ["case", hover, 0.62, 0.42]
+              : ["case", hover, 0.1, 0.0],
+      },
+    },
+    "places",
+  );
   useLayer(
     {
       id: "regions-borders",
       type: "line",
-      source: "region-borders",
+      source: SRC,
       "source-layer": "borders",
-      layout: { visibility: visible ? "visible" : "none", "line-join": "round", "line-cap": "round" },
+      layout: { visibility: vis, "line-join": "round", "line-cap": "round" },
       paint: {
-        "line-color": color,
-        "line-opacity": opacity,
+        "line-color": line,
+        "line-opacity": mode === "risk" ? 0.55 : 0.7,
         "line-width": ["interpolate", ["linear"], ["zoom"], 3, 0.7, 6, 1, 10, 1.5],
       },
     },
     "places",
   );
+  useLayer(
+    {
+      id: "regions-tile-selected",
+      type: "line",
+      source: SRC,
+      "source-layer": "provinces",
+      filter: ["==", ["get", "slug"], selected ?? "__none__"],
+      layout: { visibility: vis, "line-join": "round" },
+      paint: { "line-color": selectedLine, "line-width": 2.2 },
+    },
+    "places",
+  );
+  useEffect(() => {
+    if (!map || !visible) return;
+    const at = (id: number | string) => ({ source: SRC, sourceLayer: "provinces", id });
+    let hovered: number | string | null = null;
+    const move = (e: MapLayerMouseEvent) => {
+      const f = e.features?.[0];
+      if (!f || f.id == null) return;
+      if (hovered !== null && hovered !== f.id) map.setFeatureState(at(hovered), { hover: false });
+      hovered = f.id;
+      map.setFeatureState(at(hovered), { hover: true });
+      map.getCanvas().style.cursor = onClick ? "pointer" : "";
+      const p = props.get(Number(f.id));
+      onHover?.((p ?? null) as never, e);
+    };
+    const leave = () => {
+      if (hovered !== null) map.setFeatureState(at(hovered), { hover: false });
+      hovered = null;
+      map.getCanvas().style.cursor = "";
+      onHover?.(null);
+    };
+    const click = (e: MapLayerMouseEvent) => {
+      const slug = e.features?.[0]?.properties?.slug;
+      if (slug && onClick) onClick(slug);
+    };
+    map.on("mousemove", "regions-tile-fill", move);
+    map.on("mouseleave", "regions-tile-fill", leave);
+    map.on("click", "regions-tile-fill", click);
+    return () => {
+      map.off("mousemove", "regions-tile-fill", move);
+      map.off("mouseleave", "regions-tile-fill", leave);
+      map.off("click", "regions-tile-fill", click);
+    };
+  }, [map, onHover, onClick, visible, props]);
   return null;
 }
 

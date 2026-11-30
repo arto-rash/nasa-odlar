@@ -10,12 +10,14 @@ export function ForecastStates({ data, sourceKey }: { data: ForecastMap | undefi
   const map = useMap();
   useEffect(() => {
     if (!map || !map.getSource("regions")) return;
-    map.removeFeatureState({ source: "regions" });
+    // (partner maps also draw their provinces from full-resolution tiles: see BorderTiles)
+    const targets = [{ source: "regions" }, ...(map.getSource("region-borders") ? [{ source: "region-borders", sourceLayer: "provinces" }] : [])];
+    for (const t of targets) map.removeFeatureState(t);
     for (const [id, expected, , area] of data?.values ?? []) {
-      map.setFeatureState({ source: "regions", id }, { fd: area > 0 ? (expected / area) * 1000 : 0 });
+      for (const t of targets) map.setFeatureState({ ...t, id }, { fd: area > 0 ? (expected / area) * 1000 : 0 });
     }
     return () => {
-      if (map.getSource("regions")) map.removeFeatureState({ source: "regions" });
+      for (const t of targets) if (map.getSource(t.source)) map.removeFeatureState(t);
     };
   }, [map, data, sourceKey]);
   return null;
