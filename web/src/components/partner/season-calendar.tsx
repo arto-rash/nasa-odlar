@@ -63,8 +63,8 @@ export function SeasonCalendar({ seasons, matrix, raw, spread, state, highlight,
 
   return (
     <div>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex rounded-lg border border-line p-0.5 text-[13px]">
+      <div className="mb-3">
+        <div className="inline-flex rounded-lg border border-line p-0.5 text-[13px]">
           {(["corrected", "raw"] as const).map((m) => (
             <button
               key={m}
@@ -75,22 +75,6 @@ export function SeasonCalendar({ seasons, matrix, raw, spread, state, highlight,
               {m === "corrected" ? t.region.value : t.region.raw}
             </button>
           ))}
-        </div>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          {/* colour scale: what light and dark cells mean, in detections per week */}
-          <div className="flex items-center gap-2 text-[12px] text-faint" aria-label={t.region.scale}>
-            <span>{t.region.scaleLess}</span>
-            <div className="w-[150px]">
-              <div className="h-2.5 rounded-sm" style={{ background: `linear-gradient(90deg, ${[0.02, 0.2, 0.4, 0.6, 0.8, 1].map((x) => cellHeat(x, theme)).join(",")})` }} />
-              <div className="mt-0.5 flex justify-between tabular text-[10.5px]">
-                <span>0</span>
-                <span>{fmt(scaleTop / 4, lang)}</span>
-                <span>≥ {fmt(scaleTop, lang)}</span>
-              </div>
-            </div>
-            <span>{t.region.scaleMore}</span>
-          </div>
-          <CellLegend labels={{ noData: t.region.noData, reduced: "" }} reduced={false} />
         </div>
       </div>
       <div ref={ref} className="relative">
@@ -158,7 +142,27 @@ export function SeasonCalendar({ seasons, matrix, raw, spread, state, highlight,
         </ChartTooltip>
       </div>
       {/* uncertainty is told in words and in the tooltip's ± range: faded cells read as other colours */}
-      <p className="mt-3 text-[12.5px] text-faint">{t.region.lessCertain}</p>
+      {/* legend under the grid, starting where the cells start: the colour scale with its
+          numbers right below it, then the hatched key, then the note on the MODIS years */}
+      <div className="mt-3 space-y-2" style={{ paddingLeft: left }}>
+        <div className="flex flex-wrap items-start gap-x-6 gap-y-2 text-[12px] text-faint">
+          <div className="flex items-start gap-2.5" aria-label={t.region.scale}>
+            <span className="leading-[10px]">{t.region.scale}</span>
+            <div className="w-[160px]">
+              <div className="h-2.5 rounded-sm" style={{ background: `linear-gradient(90deg, ${[0.02, 0.2, 0.4, 0.6, 0.8, 1].map((x) => cellHeat(x, theme)).join(",")})` }} />
+              <div className="mt-1 flex justify-between text-[11px] leading-none tabular">
+                <span>0</span>
+                <span>{fmt(scaleTop / 4, lang)}</span>
+                <span>≥ {fmt(scaleTop, lang)}</span>
+              </div>
+            </div>
+          </div>
+          <div className="leading-[10px]">
+            <CellLegend labels={{ noData: t.region.noData, reduced: "" }} reduced={false} />
+          </div>
+        </div>
+        <p className="text-[12.5px] text-faint">{t.region.lessCertain}</p>
+      </div>
     </div>
   );
 }

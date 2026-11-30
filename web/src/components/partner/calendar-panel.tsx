@@ -1,12 +1,13 @@
 "use client";
 
-import { Download, Map as MapIcon, X } from "lucide-react";
+import { Download, Map as MapIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
 import { fmt, fmtDate } from "@/lib/partners/i18n";
 import { seasonOf, seasonWeek } from "@/lib/partners/season";
 import { usePartner } from "./context";
+import { DateRangePicker } from "./date-range-picker";
 import { SeasonCalendar } from "./season-calendar";
 
 /** One week of the record: Monday, corrected value, its range, raw count. */
@@ -69,34 +70,23 @@ export function CalendarPanel({ cal, weeks, area }: { cal: Cal; weeks: WeekRow[]
     setTo(iso(t0(hit[hit.length - 1][0]) + 6 * DAY));
   };
 
-  const field = "mt-1 w-full rounded-lg border border-line-strong bg-bg-elev px-3 py-1.5 text-[14px] text-text outline-none focus:border-ember-400";
   const ok = result && !result.error ? result : null;
 
   return (
     <div className="space-y-4">
       <div className="rounded-xl border border-line bg-bg-sunken/40 p-3.5">
-        <div className="flex flex-wrap items-end gap-3">
-          <p className="w-full text-[13px] font-medium sm:w-auto sm:self-center sm:pr-2">{s.title}</p>
-          <label className="min-w-[150px] flex-1 text-[12px] text-faint sm:max-w-[200px]">
-            {s.from}
-            <input type="date" value={from} min={first} max={to || lastDay} onChange={(e) => setFrom(e.target.value)} className={field} />
-          </label>
-          <label className="min-w-[150px] flex-1 text-[12px] text-faint sm:max-w-[200px]">
-            {s.to}
-            <input type="date" value={to} min={from || first} max={lastDay} onChange={(e) => setTo(e.target.value)} className={field} />
-          </label>
-          {(from || to) && (
-            <button
-              type="button"
-              onClick={() => {
-                setFrom("");
-                setTo("");
-              }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-[13px] text-dim hover:text-text"
-            >
-              <X className="size-3.5" /> {s.clear}
-            </button>
-          )}
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-[13px] font-medium">{s.title}</p>
+          <DateRangePicker
+            from={from}
+            to={to}
+            min={first}
+            max={lastDay}
+            onChange={(a, b) => {
+              setFrom(a);
+              setTo(b);
+            }}
+          />
         </div>
 
         {!result && <p className="mt-2.5 text-[12.5px] text-faint">{s.hint}</p>}
