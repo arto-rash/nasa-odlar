@@ -46,11 +46,14 @@ export function SeasonCurve({
               </g>
             ))}
           {!compact &&
-            monthStarts(partner.seasonStart).map(({ week, month }) => (
-              <text key={month} x={x(week)} y={height - 5} className="fill-faint text-[11px]">
-                {t.months[month]}
-              </text>
-            ))}
+            monthStarts(partner.seasonStart).map(({ week, month }, i) =>
+              // narrow charts: every other month, so the labels never run together
+              (x(SEASON_WEEKS - 1) - x(0)) / 12 < 30 && i % 2 === 1 ? null : (
+                <text key={month} x={x(week)} y={height - 5} className="fill-faint text-[11px]">
+                  {t.months[month]}
+                </text>
+              ),
+            )}
           <path d={path(average)} fill="none" stroke="var(--text-faint)" strokeWidth={1.5} strokeDasharray="4 3" />
           <path d={path(previous)} fill="none" stroke="var(--viirs)" strokeWidth={1.25} opacity={0.75} />
           <path d={path(current)} fill="none" stroke="var(--harmonized)" strokeWidth={2.25} />

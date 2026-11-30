@@ -134,7 +134,7 @@ export function PartnerSidebar({ user, dataEnd }: { user: string; dataEnd: strin
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <button type="button" aria-label="Close" className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 w-[280px] border-r border-line bg-panel">
+          <aside className="absolute inset-y-0 left-0 w-[280px] border-r border-line bg-[var(--side)]">
             <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="absolute right-3 top-4 grid size-8 place-items-center rounded-lg text-dim">
               <X className="size-5" />
             </button>
@@ -142,7 +142,7 @@ export function PartnerSidebar({ user, dataEnd }: { user: string; dataEnd: strin
           </aside>
         </div>
       )}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[264px] border-r border-line bg-panel lg:block">{body}</aside>
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[264px] border-r border-line bg-[var(--side)] lg:block">{body}</aside>
     </>
   );
 }

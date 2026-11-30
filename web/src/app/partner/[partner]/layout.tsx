@@ -6,6 +6,7 @@ import { PartnerProvider } from "@/components/partner/context";
 import { getPartner } from "@/lib/partners/registry";
 import { getLang, viewOf } from "@/lib/partners/server";
 import "../../globals.css";
+import "./partner.css";
 
 // Its own root: partner dashboards share ODLAR's look but not its navigation or
 // language routing (the partner's languages, chosen by cookie).

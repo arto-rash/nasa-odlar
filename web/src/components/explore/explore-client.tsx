@@ -29,6 +29,7 @@ import { StaticSourcesLayer, useStaticSources } from "./static-sources";
 import { ImageryLayers } from "@/components/map/imagery";
 import { RegionPlace } from "@/components/ui/region-place";
 import { useExploreScope } from "./scope";
+import { useTheme } from "@/components/layout/theme-toggle";
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const addDays = (s: string, n: number) => iso(new Date(new Date(s + "T00:00:00Z").getTime() + n * 86400000));
@@ -53,6 +54,9 @@ export function ExploreClient({
   // a partner dashboard limits Explore to its country (see scope.tsx); odlar.app never sets it
   const scope = useExploreScope();
   const signature = useCountryShape(scope?.country ?? "az");
+  // a partner's light map has its own sensor colours: the chips show them
+  const [uiTheme] = useTheme();
+  const paperDots = scope?.light && uiTheme === "light" ? scope.light : undefined;
   const [index, setIndex] = useState(() => Math.max(0, timeline.findIndex((p) => p.week === initialWeek)));
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
@@ -353,7 +357,9 @@ export function ExploreClient({
         <AnimatePresence initial={false}>
           {panelOpen && (
             <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-              <div className="mt-3 space-y-1">
+              {/* (partner dashboards: 2px of room so the outlines drawn just outside the switch,
+                  chips and draw button are not cut off by the scrolling panel) */}
+              <div className={cn("mt-3 space-y-1", scope && "px-0.5")}>
                 <div className="mb-2 grid grid-cols-2 gap-1 rounded-lg bg-bg-sunken/70 p-1 ring-1 ring-line" role="radiogroup" aria-label={t("basemap")}>
                   {(["map", "satellite"] as const).map((k) => (
                     <button
@@ -375,9 +381,9 @@ export function ExploreClient({
                   </>
                 )}
                 <Toggle on={layers.hotspots} onChange={(v) => setLayers((l) => ({ ...l, hotspots: v }))} label={t("hotspots")} />
-                <div className="flex gap-1.5 pl-8">
-                  <SensorChip on={sensors.M} color="var(--modis)" label={t("legendModis")} onClick={() => setSensors((s) => ({ ...s, M: !s.M }))} />
-                  <SensorChip on={sensors.V} color="var(--viirs)" label={t("legendViirs")} onClick={() => setSensors((s) => ({ ...s, V: !s.V }))} />
+                <div className={scope ? "grid grid-cols-2 gap-1.5 pl-8" : "flex gap-1.5 pl-8"}>
+                  <SensorChip fit={!!scope} on={sensors.M} color={paperDots?.modis ?? "var(--modis)"} label={t("legendModis")} onClick={() => setSensors((s) => ({ ...s, M: !s.M }))} />
+                  <SensorChip fit={!!scope} on={sensors.V} color={paperDots?.viirs ?? "var(--viirs)"} label={t("legendViirs")} onClick={() => setSensors((s) => ({ ...s, V: !s.V }))} />
                 </div>
                 {/* density and removed heat sources are worldwide layers: not in a one-country view */}
                 {!scope && <Toggle on={layers.density} onChange={(v) => setLayers((l) => ({ ...l, density: v }))} label={t("heat")} />}
@@ -518,9 +524,9 @@ function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
   );
 }
 
-function SensorChip({ on, color, label, onClick }: { on: boolean; color: string; label: string; onClick: () => void }) {
+function SensorChip({ on, color, label, onClick, fit = false }: { on: boolean; color: string; label: string; onClick: () => void; fit?: boolean }) {
   return (
-    <button onClick={onClick} aria-pressed={on} className={cn("inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[12.5px] ring-1 transition", on ? "text-text ring-line-strong" : "text-faint ring-line opacity-60")}>
+    <button onClick={onClick} aria-pressed={on} className={cn("inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[12.5px] ring-1 transition", fit && "justify-center whitespace-nowrap px-2 text-[12px]", on ? "text-text ring-line-strong" : "text-faint ring-line opacity-60")}>
       <span className="size-2 rounded-full" style={{ background: color }} />
       {label}
     </button>

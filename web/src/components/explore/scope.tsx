@@ -11,6 +11,9 @@ import { createContext, useContext } from "react";
 export type ExploreScope = {
   country: string;
   bounds: [[number, number], [number, number]];
+  /** Light basemap only: a colour per sensor, age shown by fading (fresh solid, older
+   *  translucent), no glow, a thin outline; plus a quieter colour for region borders. */
+  light?: { modis: string; viirs: string; outline: string; regionLine: string };
 };
 
 const ScopeCtx = createContext<ExploreScope | null>(null);

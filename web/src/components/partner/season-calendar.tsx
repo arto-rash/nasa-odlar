@@ -5,11 +5,16 @@ import { HatchDefs, CellLegend } from "@/components/charts/cell-style";
 import { ChartTooltip, TipRow } from "@/components/charts/tooltip";
 import { useTheme } from "@/components/layout/theme-toggle";
 import { cn } from "@/lib/cn";
+import { interpolateRgbBasis } from "d3-interpolate";
 import { heat, heatScale, isActiveWeek } from "@/lib/colors";
 import { fmt, fmtDate } from "@/lib/partners/i18n";
 import { monthStarts, SEASON_WEEKS, seasonLabel } from "@/lib/partners/season";
 import { usePartner } from "./context";
 import { useSize } from "@/lib/use-size";
+
+// Light theme ("Paper & Ember"): pale paper to deep ember, more intense = more fires.
+const heatPaper = interpolateRgbBasis(["#f3e8da", "#f4c8a0", "#ee9a62", "#e0652e", "#c23b22", "#8f1d22", "#4a0e18"]);
+const cellHeat = (t: number, theme: "dark" | "light") => (theme === "light" ? heatPaper(Math.max(0, Math.min(1, t))) : heat(t, theme));
 
 type Props = {
   seasons: number[];
@@ -44,7 +49,7 @@ export function SeasonCalendar({ seasons, matrix, raw, spread, state }: Props) {
   const cw = Math.max(5, (width - left - 4) / SEASON_WEEKS);
   const ch = Math.max(9, Math.min(15, cw * 0.85));
   const height = top + seasons.length * ch + 4;
-  const empty = theme === "dark" ? "rgb(255 240 225 / 0.035)" : "rgb(40 25 10 / 0.05)";
+  const empty = theme === "dark" ? "rgb(255 240 225 / 0.035)" : "#f1e9de";
 
   return (
     <div>
@@ -90,7 +95,7 @@ export function SeasonCalendar({ seasons, matrix, raw, spread, state }: Props) {
                       width={cw - 1}
                       height={ch - 1}
                       rx={1.5}
-                      fill={ahead ? "transparent" : !observed ? `url(#${hatch})` : isActiveWeek(v) ? heat(scale(v), theme) : empty}
+                      fill={ahead ? "transparent" : !observed ? `url(#${hatch})` : isActiveWeek(v) ? cellHeat(scale(v), theme) : empty}
                       stroke={hover && hover.si === si && hover.w === w ? "var(--text)" : "none"}
                       onPointerEnter={() => setHover({ si, w, x: left + w * cw + cw / 2, y: top + row * ch + ch / 2 })}
                     />

@@ -7,6 +7,7 @@ import { fmt, fmtDate, fmtPct } from "@/lib/partners/i18n";
 import { groupName } from "@/lib/partners/registry";
 import { seasonLabel } from "@/lib/partners/season";
 import { getT, partnerOf } from "@/lib/partners/server";
+import { cn } from "@/lib/cn";
 
 export const dynamic = "force-dynamic";
 
@@ -23,8 +24,8 @@ export default async function PartnerOverview({ params }: { params: Promise<{ pa
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
           <h1 className="font-display text-[30px] leading-tight sm:text-[36px]">
             {t.overview.title} {seasonLabel(season, start)}
           </h1>
@@ -35,13 +36,13 @@ export default async function PartnerOverview({ params }: { params: Promise<{ pa
             </p>
           )}
         </div>
-        <Link href="/map" className="inline-flex items-center gap-2 rounded-lg bg-ember-500 px-4 py-2 text-[14px] font-medium text-white transition hover:bg-ember-400">
+        <Link href="/map" className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-ember-500 px-4 py-2 text-[14px] font-medium text-white transition hover:bg-ember-400 sm:mt-1.5">
           <MapIcon className="size-4" /> {t.overview.openMap}
         </Link>
       </div>
 
       {all && (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <Stat label={t.overview.seasonToDate} value={fmt(all.current, lang)} sub={t.units.detectionsLong} />
           <Stat
             label={t.overview.previous}
@@ -59,62 +60,62 @@ export default async function PartnerOverview({ params }: { params: Promise<{ pa
         </div>
       )}
 
-      <div className="grid gap-6 xl:grid-cols-12">
-        {p.focus.length > 0 && (
-          <div className="xl:col-span-8">
-            <h2 className="mb-3 text-[15px] font-semibold">{t.overview.focus}</h2>
-            <div className="grid gap-4 md:grid-cols-2">
-              {rows
-                .filter((r) => p.focus.includes(r.group.id))
-                .map((r) => (
-                  <Link key={r.group.id} href={`/region/${r.group.id}`} className="group block rounded-xl border border-line bg-panel p-4 transition hover:border-line-strong">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        {r.group.code && <p className="text-[12px] text-faint">{t.overview.region} {r.group.code}</p>}
-                        <p className="text-[18px] font-semibold group-hover:text-[var(--accent-text)]">{groupName(r.group)}</p>
-                      </div>
-                      <RiskBadge level={r.risk?.level} labels={t.level} />
-                    </div>
-                    {r.td && (
-                      <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-dim">
-                        <span>
-                          {t.overview.seasonToDate}: <b className="tabular text-text">{fmt(r.td.current, lang)}</b>
-                        </span>
-                        <span>
-                          {t.overview.average}: <Delta current={r.td.current} base={r.td.average} lang={lang} />
-                        </span>
-                      </div>
-                    )}
-                    {r.curves && (
-                      <div className="mt-3">
-                        <SeasonCurve current={r.curves.current} previous={r.curves.previous} average={r.curves.average} height={150} />
-                      </div>
-                    )}
-                  </Link>
-                ))}
-            </div>
-            <div className="mt-2">
-              <CurveLegend />
-            </div>
-          </div>
-        )}
+      {/* one 4-column grid for every row: each priority region under one figure, the
+          most active list under the last two, all cards the same height */}
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        {rows
+          .filter((r) => p.focus.includes(r.group.id))
+          .map((r) => (
+            <Link key={r.group.id} href={`/region/${r.group.id}`} className="group flex flex-col rounded-xl border border-line bg-panel p-4 transition hover:border-line-strong">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="flex items-center gap-1.5 text-[12px] text-faint">
+                    <span className="size-1.5 rounded-full bg-ember-500" aria-hidden />
+                    {r.group.code ? `${t.overview.region} ${r.group.code}` : t.overview.focus}
+                  </p>
+                  <p className="truncate text-[18px] font-semibold group-hover:text-[var(--accent-text)]">{groupName(r.group)}</p>
+                </div>
+                <RiskBadge level={r.risk?.level} labels={t.level} />
+              </div>
+              {r.td && (
+                <dl className="mt-3 space-y-1 text-[13px]">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <dt className="text-dim">{t.overview.seasonToDate}</dt>
+                    <dd className="font-semibold tabular">{fmt(r.td.current, lang)}</dd>
+                  </div>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <dt className="text-dim">{t.overview.average}</dt>
+                    <dd className="font-semibold">
+                      <Delta current={r.td.current} base={r.td.average} lang={lang} />
+                    </dd>
+                  </div>
+                </dl>
+              )}
+              {r.curves && (
+                <div className="mt-auto pt-3">
+                  <SeasonCurve current={r.curves.current} previous={r.curves.previous} average={r.curves.average} height={140} />
+                  <div className="mt-2">
+                    <CurveLegend />
+                  </div>
+                </div>
+              )}
+            </Link>
+          ))}
 
-        <Card title={t.overview.mostActive} lead={t.overview.note} className={p.focus.length > 0 ? "xl:col-span-4" : "xl:col-span-12"}>
+        <Card title={t.overview.mostActive} lead={t.overview.note} className={cn("flex flex-col md:col-span-2", p.focus.length === 0 && "lg:col-span-4")}>
           <ul className="divide-y divide-line/60">
             {active.map(({ group, td, risk }) => (
               <li key={group.id}>
-                <Link href={`/region/${group.id}`} className="flex items-center gap-3 py-2.5 text-[13.5px] hover:text-[var(--accent-text)]">
-                  <span className="min-w-0 flex-1 truncate">{groupName(group, true)}</span>
-                  <span className="tabular">{fmt(td?.current, lang)}</span>
-                  <span className="w-14 text-right text-[12.5px]">{td ? <Delta current={td.current} base={td.average} lang={lang} /> : "–"}</span>
-                  <span className="w-20">
-                    <RiskBadge level={risk?.level} labels={t.level} className="text-[12.5px]" />
-                  </span>
+                <Link href={`/region/${group.id}`} className="grid grid-cols-[1fr_auto_4rem_6.5rem] items-center gap-3 py-2.5 text-[13.5px] hover:text-[var(--accent-text)]">
+                  <span className="min-w-0 truncate">{groupName(group, true)}</span>
+                  <span className="text-right tabular">{fmt(td?.current, lang)}</span>
+                  <span className="text-right text-[12.5px]">{td ? <Delta current={td.current} base={td.average} lang={lang} /> : "–"}</span>
+                  <RiskBadge level={risk?.level} labels={t.level} className="text-[12.5px]" />
                 </Link>
               </li>
             ))}
           </ul>
-          <Link href="/regions" className="mt-3 inline-flex items-center gap-1.5 text-[13.5px] text-[var(--accent-text)] hover:underline">
+          <Link href="/regions" className="mt-auto inline-flex items-center gap-1.5 pt-3 text-[13.5px] text-[var(--accent-text)] hover:underline">
             {t.overview.seeAll} <ArrowRight className="size-3.5" />
           </Link>
         </Card>

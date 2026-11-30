@@ -5,6 +5,7 @@ import type { ExpressionSpecification, GeoJSONSource, LayerSpecification, MapLay
 import { useEffect, useMemo } from "react";
 import { RISK_HEX, SENSOR_HEX, SENSOR_HEX_LIGHT } from "@/lib/colors";
 import { useMap, useMapTheme } from "./base-map";
+import { useExploreScope } from "@/components/explore/scope";
 
 type FC = FeatureCollection;
 const EMPTY: FC = { type: "FeatureCollection", features: [] };
@@ -115,6 +116,7 @@ export function HotspotLayer({ points, visible = true, sensors = { M: true, V: t
   onImagery?: boolean;
 }) {
   const lc = useLayerColors();
+  const theme = useMapTheme();
   const fc: FC = {
     type: "FeatureCollection",
     features: points
@@ -123,11 +125,18 @@ export function HotspotLayer({ points, visible = true, sensors = { M: true, V: t
   };
   useGeoJson("hotspots", fc);
   const vis = visible ? "visible" : "none";
-  const color: ExpressionSpecification = ["match", ["get", "s"], "M", lc.sensor.modis, lc.sensor.viirs];
+  // a partner dashboard may bring its own light-basemap style (explore/scope.tsx)
+  const explorescope = useExploreScope();
+  const inScope = !!explorescope;
+  const scopeLight = explorescope?.light;
+  const paper = theme === "light" ? scopeLight : undefined;
+  const color: ExpressionSpecification = ["match", ["get", "s"], "M", paper?.modis ?? lc.sensor.modis, paper?.viirs ?? lc.sensor.viirs];
   const fade: ExpressionSpecification = onImagery
     ? ["interpolate", ["linear"], ["get", "a"], 0, 1, 1, 0.6, 3, 0.25]
     : ["interpolate", ["linear"], ["get", "a"], 0, 1, 1, 0.45, 3, 0.12];
-  const k = onImagery ? 1.35 : 1; // a touch larger over imagery
+  // a touch larger over imagery (odlar.app); a partner map keeps one size so switching
+  // between map and satellite does not make the dots jump
+  const k = onImagery && !inScope ? 1.35 : 1;
   const glowRadius: ExpressionSpecification = [
     "interpolate", ["linear"], ["zoom"],
     5, ["*", k, ["case", ["==", ["get", "a"], 0], 1, 0.6], ["+", 2.5, ["*", 0.6, ["ln", ["+", 1, ["get", "f"]]]]]],
@@ -139,7 +148,9 @@ export function HotspotLayer({ points, visible = true, sensors = { M: true, V: t
     id: "hotspots-shade",
     type: "circle",
     source: "hotspots",
-    layout: { visibility: visible && onImagery ? "visible" : "none" },
+    // (not on a partner map: its own halo carries the contrast, and a dark disc under a
+    // coloured dot reads as dirt; the dots also look the same on map and satellite)
+    layout: { visibility: visible && onImagery && !inScope ? "visible" : "none" },
     // 1.15× the glow, scaled inside each zoom stop: MapLibre only accepts "zoom" in a
     // top-level interpolate, so wrapping glowRadius in "*" made it reject the layer
     paint: { "circle-radius": scaleStops(glowRadius, 1.15), "circle-color": "#120804", "circle-blur": 0.9, "circle-opacity": ["*", 0.45, fade] },
@@ -150,10 +161,14 @@ export function HotspotLayer({ points, visible = true, sensors = { M: true, V: t
     source: "hotspots",
     layout: { visibility: vis },
     paint: {
-      "circle-radius": glowRadius,
-      "circle-color": lc.hotspotGlow ?? color,
+      "circle-radius": paper ? scaleStops(glowRadius, 0.8) : glowRadius,
+      "circle-color": paper ? color : (lc.hotspotGlow ?? color),
       "circle-blur": 1,
-      "circle-opacity": ["*", Math.min(1, lc.hotspotGlowOpacity * (onImagery ? 1.5 : 1)), fade],
+      // on paper: a soft halo in the dot's own colour, like the dark theme's glow by age
+      // (strong for this week, gone after three); it stays under its own dot
+      "circle-opacity": paper
+        ? ["interpolate", ["linear"], ["get", "a"], 0, 0.38, 1, 0.12, 3, 0]
+        : ["*", Math.min(1, lc.hotspotGlowOpacity * (onImagery ? 1.5 : 1)), fade],
     },
   });
   useLayer({
@@ -162,12 +177,15 @@ export function HotspotLayer({ points, visible = true, sensors = { M: true, V: t
     source: "hotspots",
     layout: { visibility: vis },
     paint: {
-      "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, ["*", k, ["match", ["get", "s"], "M", 1.8, 1.1]], 10, ["*", k, ["match", ["get", "s"], "M", 5, 3]]],
+      "circle-radius": paper
+        ? ["interpolate", ["linear"], ["zoom"], 5, ["*", k, ["match", ["get", "s"], "M", 2.6, 1.7]], 10, ["*", k, ["match", ["get", "s"], "M", 6, 3.8]]]
+        : ["interpolate", ["linear"], ["zoom"], 5, ["*", k, ["match", ["get", "s"], "M", 1.8, 1.1]], 10, ["*", k, ["match", ["get", "s"], "M", 5, 3]]],
       "circle-color": color,
-      "circle-opacity": fade,
-      "circle-stroke-width": ["match", ["get", "s"], "M", 0.8, 0],
-      "circle-stroke-color": lc.hotspotStroke,
-      "circle-stroke-opacity": ["*", 0.5, fade],
+      "circle-opacity": paper ? ["interpolate", ["linear"], ["get", "a"], 0, 0.95, 1, 0.55, 3, 0.28] : fade,
+      // a hairline only: a wider pale rim between dot and halo reads as a bullseye
+      "circle-stroke-width": paper ? 0.4 : ["match", ["get", "s"], "M", 0.8, 0],
+      "circle-stroke-color": paper ? paper.outline : lc.hotspotStroke,
+      "circle-stroke-opacity": paper ? ["interpolate", ["linear"], ["get", "a"], 0, 0.5, 3, 0.3] : ["*", 0.5, fade],
     },
   });
   return null;
@@ -217,6 +235,9 @@ export function RegionsLayer({
 }) {
   const map = useMap();
   const lc = useLayerColors();
+  const regionTheme = useMapTheme();
+  const scopeRegionLine = useExploreScope()?.light?.regionLine;
+  const paperLine = regionTheme === "light" ? scopeRegionLine : undefined;
   useGeoJson("regions", geojson, { promoteId: "id" });
   const filter: ExpressionSpecification = leafOnly ? ["!=", ["get", "level"], "country"] : ["==", ["get", "level"], "country"];
   const vis = visible ? "visible" : "none";
@@ -257,7 +278,7 @@ export function RegionsLayer({
       filter,
       layout: { visibility: vis },
       paint: {
-        "line-color": mode === "risk" ? lc.riskLine : lc.regionLine,
+        "line-color": mode === "risk" ? lc.riskLine : (paperLine ?? lc.regionLine),
         "line-opacity": mode === "risk" ? 0.55 : 0.28,
         "line-width": ["interpolate", ["linear"], ["zoom"], 5, 0.4, 10, 1.2],
       },

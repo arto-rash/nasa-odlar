@@ -1,0 +1,33 @@
+/* Partner dashboards only (imported by app/partner/[partner]/layout.tsx; odlar.app never
+   loads this file). Light theme "Paper & Ember": one warm neutral family for page, cards
+   and lines, a deeper ember, and teal for the second series instead of royal blue. */
+
+:root {
+  --side: var(--panel); /* the sidebar: same as cards in the dark theme */
+}
+
+:root[data-theme="light"] {
+  --bg: #f6f2ec;
+  --bg-elev: #fffcf8;
+  --bg-sunken: #efe9e1;
+  --panel: #fffcf8;
+  --panel-solid: #fffcf8;
+  --panel-hover: #f1eae1;
+  --line: #e6ddd1;
+  --line-strong: #d4c8b8;
+  --text: #231c17;
+  --text-dim: #54493f;
+  --text-faint: #786c61;
+  --side: #efe9e1;
+  --ember-400: #d9602a;
+  --ember-500: #cf4f1c;
+  --harmonized: #cf4f1c;
+  --viirs: #2f7480;
+  --modis: #b0701a;
+  --accent-text: #b0411a;
+  --risk-low: #3e7a4f;
+  --risk-moderate: #c99212;
+  --risk-high: #d06a17;
+  --risk-very_high: #c2412a;
+  --risk-extreme: #9e1b32;
+}

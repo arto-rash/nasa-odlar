@@ -18,6 +18,11 @@ const ExploreClient = dynamic(() => import("@/components/explore/explore-client"
   loading: () => <div className="skeleton absolute inset-3 rounded-xl" />,
 });
 
+// "Paper & Ember" on the light basemap: red MODIS and violet VIIRS (warm and cool, as amber
+// and cyan in the dark theme, so a theme switch does not swap their meaning), a soft halo in
+// each dot's own colour for recent weeks, older weeks fade, a thin paper outline, quiet borders.
+const PAPER_MAP = { modis: "#c0261c", viirs: "#5b3e8f", outline: "#fffaf2", regionLine: "#9a8b7b" };
+
 /** ODLAR's own Explore (timeline, play/pause, satellite view, fires, forecast
  *  weeks, area drawing) limited to the partner's country, in the partner's language. */
 export function PartnerExplore({ timeline, initialWeek }: { timeline: TimelinePoint[]; initialWeek: string }) {
@@ -31,7 +36,7 @@ export function PartnerExplore({ timeline, initialWeek }: { timeline: TimelinePo
       <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
         <QueryClientProvider client={client}>
           <Tooltip.Provider delayDuration={120} skipDelayDuration={300}>
-            <ExploreScopeProvider value={{ country: partner.country, bounds: partner.bounds }}>
+            <ExploreScopeProvider value={{ country: partner.country, bounds: partner.bounds, light: PAPER_MAP }}>
               <ExploreClient timeline={timeline} initialWeek={initialWeek} />
             </ExploreScopeProvider>
           </Tooltip.Provider>
