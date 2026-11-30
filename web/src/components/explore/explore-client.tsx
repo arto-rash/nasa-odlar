@@ -28,6 +28,7 @@ import { FireDetail, FiresLayer, FiresList, FitFire } from "./fires";
 import { StaticSourcesLayer, useStaticSources } from "./static-sources";
 import { ImageryLayers } from "@/components/map/imagery";
 import { RegionPlace } from "@/components/ui/region-place";
+import { useExploreScope } from "./scope";
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const addDays = (s: string, n: number) => iso(new Date(new Date(s + "T00:00:00Z").getTime() + n * 86400000));
@@ -49,7 +50,9 @@ export function ExploreClient({
   const [fireId, setFireId] = useState<string | null>(initialFire);
   const locale = useLocale() as AppLocale;
   const qc = useQueryClient();
-  const signature = useCountryShape("az");
+  // a partner dashboard limits Explore to its country (see scope.tsx); odlar.app never sets it
+  const scope = useExploreScope();
+  const signature = useCountryShape(scope?.country ?? "az");
   const [index, setIndex] = useState(() => Math.max(0, timeline.findIndex((p) => p.week === initialWeek)));
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
@@ -86,12 +89,13 @@ export function ExploreClient({
   // view, or per-cell sums when zoomed out.
   const [view, setView] = useState<PointView | null>(null);
   const viewQuery = view
-    ? `&limit=${view.limit}${view.bbox ? `&bbox=${view.bbox}` : ""}${view.cell ? `&cell=${view.cell}` : ""}`
+    ? `&limit=${view.limit}${view.bbox ? `&bbox=${view.bbox}` : ""}${view.cell ? `&cell=${view.cell}` : ""}${scope ? `&region=${scope.country}` : ""}`
     : "";
   // The whole world and the home area read weeks from the year files, so moving
   // along the timeline costs nothing. Elsewhere each week is a query for the visible
   // area: a dragged timeline asks only once it pauses, and the last request is cancelled.
-  const packArea = view ? packAreaFor(view.bbox) : null;
+  // (the year files cover the world or the home area, not one partner's country)
+  const packArea = view && !scope ? packAreaFor(view.bbox) : null;
   const [apiWeek, setApiWeek] = useState(week);
   useEffect(() => {
     const id = setTimeout(() => setApiWeek(week), playing ? 0 : 140);
@@ -190,7 +194,7 @@ export function ExploreClient({
   }, [week, fireId, layers.imagery]);
   const { data: fireData } = useQuery({
     queryKey: ["events", view?.bbox ?? null],
-    queryFn: () => http<{ total: number; events: FireEvent[] }>(`/events?limit=300${view?.bbox ? `&bbox=${view.bbox}` : ""}`),
+    queryFn: () => http<{ total: number; events: FireEvent[] }>(`/events?limit=300${view?.bbox ? `&bbox=${view.bbox}` : ""}${scope ? `&region=${scope.country}` : ""}`),
     enabled: fires && view !== null,
     placeholderData: keepPreviousData,
     staleTime: 10 * 60_000,
@@ -257,8 +261,12 @@ export function ExploreClient({
   }, []);
 
   return (
-    <div className="fixed inset-0 bg-bg">
-      <BaseMap className="absolute inset-0 [&_.maplibregl-ctrl-top-right]:!top-[84px] [&_.maplibregl-ctrl-top-right]:!right-2 sm:[&_.maplibregl-ctrl-top-right]:!right-3" controlsPosition="top-right" options={{ doubleClickZoom: false }}>
+    <div className={scope ? "absolute inset-0 bg-bg" : "fixed inset-0 bg-bg"}>
+      <BaseMap
+        className={scope ? "absolute inset-0 [&_.maplibregl-ctrl-top-right]:!top-3 [&_.maplibregl-ctrl-top-right]:!right-3" : "absolute inset-0 [&_.maplibregl-ctrl-top-right]:!top-[84px] [&_.maplibregl-ctrl-top-right]:!right-2 sm:[&_.maplibregl-ctrl-top-right]:!right-3"}
+        controlsPosition="top-right"
+        options={scope ? { doubleClickZoom: false, bounds: scope.bounds, fitBoundsOptions: { padding: 40 } } : { doubleClickZoom: false }}
+      >
         <MapViewWatcher onChange={setView} />
         <FlyTo slug={initialRegion} duration={0} />
         <NearMeControl onFound={(r) => setSelected(r.slug)} />
@@ -299,7 +307,7 @@ export function ExploreClient({
             animate={{ opacity: 1, scale: 1, x: hover.x + 16, y: hover.y + 16 }}
             exit={{ opacity: 0 }}
             transition={{ type: "spring", stiffness: 700, damping: 45 }}
-            className="pointer-events-none fixed left-0 top-0 z-30 rounded-md border border-line-strong bg-panel-solid/95 px-3 py-2 text-[13px] shadow-2xl"
+            className={cn(scope ? "absolute" : "fixed", "pointer-events-none left-0 top-0 z-30 rounded-md border border-line-strong bg-panel-solid/95 px-3 py-2 text-[13px] shadow-2xl")}
           >
             <p className="font-medium">{regionName(hover, locale)}</p>
             <RegionPlace r={hover} />
@@ -323,7 +331,8 @@ export function ExploreClient({
         animate={{ opacity: 1, x: 0 }}
         transition={{ delay: 0.3, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
         className={cn(
-          "glass absolute left-3 top-20 z-20 max-h-[calc(100dvh-210px)] overflow-y-auto rounded-lg sm:left-5 sm:top-24",
+          "glass absolute left-3 z-20 overflow-y-auto rounded-lg sm:left-5",
+          scope ? "top-3 max-h-[calc(100%-150px)] sm:top-4" : "top-20 max-h-[calc(100dvh-210px)] sm:top-24",
           panelOpen ? "w-[min(300px,calc(100vw-24px))] p-4" : "w-auto px-3 py-2.5",
         )}
       >
@@ -370,7 +379,8 @@ export function ExploreClient({
                   <SensorChip on={sensors.M} color="var(--modis)" label={t("legendModis")} onClick={() => setSensors((s) => ({ ...s, M: !s.M }))} />
                   <SensorChip on={sensors.V} color="var(--viirs)" label={t("legendViirs")} onClick={() => setSensors((s) => ({ ...s, V: !s.V }))} />
                 </div>
-                <Toggle on={layers.density} onChange={(v) => setLayers((l) => ({ ...l, density: v }))} label={t("heat")} />
+                {/* density and removed heat sources are worldwide layers: not in a one-country view */}
+                {!scope && <Toggle on={layers.density} onChange={(v) => setLayers((l) => ({ ...l, density: v }))} label={t("heat")} />}
                 <Toggle on={layers.regions === "risk"} onChange={(v) => setLayers((l) => ({ ...l, regions: v ? "risk" : "outline" }))} label={t("riskLayer")} />
                 <Toggle on={layers.regions !== "off"} onChange={(v) => setLayers((l) => ({ ...l, regions: v ? "outline" : "off" }))} label={t("boundaries")} />
                 <Toggle
@@ -382,7 +392,7 @@ export function ExploreClient({
                   }}
                   label={tf("toggle")}
                 />
-                <Toggle on={layers.flares} onChange={(v) => setLayers((l) => ({ ...l, flares: v }))} label={t("flares")} />
+                {!scope && <Toggle on={layers.flares} onChange={(v) => setLayers((l) => ({ ...l, flares: v }))} label={t("flares")} />}
                 {layers.flares && (
                   <p className="pl-8 pr-1 text-[12px] leading-snug text-faint">
                     {flares ? t("flaresNote", { count: flares.total }) : t("flaresLoading")}
@@ -437,7 +447,7 @@ export function ExploreClient({
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: 24 }}
             transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-            className={cn("glass absolute right-3 top-20 z-20 w-[min(380px,calc(100vw-24px))] overflow-y-auto rounded-lg p-5 sm:right-5 sm:top-24",
+            className={cn("glass absolute right-3 z-20 w-[min(380px,calc(100vw-24px))] overflow-y-auto rounded-lg p-5 sm:right-5", scope ? "top-3 sm:top-4" : "top-20 sm:top-24",
               timelineOpen ? "bottom-[96px] sm:bottom-[112px]" : "bottom-[76px] sm:bottom-[88px]")}
           >
             <button

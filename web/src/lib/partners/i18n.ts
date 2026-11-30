@@ -11,7 +11,7 @@ export const LANG_COOKIE = "partner-lang";
 
 const es = {
   pilot: "Piloto",
-  nav: { overview: "Resumen", regions: "{Groups}", export: "Exportar", data: "Sus datos", method: "Metodología" },
+  nav: { overview: "Resumen", map: "Mapa", regions: "{Groups}", export: "Exportar", data: "Sus datos", method: "Metodología" },
   logout: "Cerrar sesión",
   login: {
     title: "Acceso {org}",
@@ -41,6 +41,22 @@ const es = {
     average: "Promedio quinquenio",
     lastWeek: "Última semana",
     note: "Focos de calor satelitales, no número de incendios ni superficie afectada.",
+    mostActive: "Mayor actividad esta temporada",
+    seeAll: "Ver todas las {groups}",
+    openMap: "Abrir el mapa",
+  },
+  regions: {
+    lead: "Todas las {groups} con su temporada a la fecha y el riesgo de los próximos 7 días. Busque, ordene y abra cualquiera.",
+    search: "Buscar {group} o {unit}…",
+    sort: "Ordenar por",
+    code: "Código",
+    name: "Nombre",
+    current: "Temporada actual",
+    vsAverage: "vs. promedio",
+    risk: "Riesgo",
+    count: "{n} de {total}",
+    none: "Sin resultados.",
+    jump: "Ir a otra {group}",
   },
   map: {
     title: "Mapa de focos de calor",
@@ -157,7 +173,7 @@ export type Dict = typeof es;
 
 const en: Dict = {
   pilot: "Pilot",
-  nav: { overview: "Overview", regions: "{Groups}", export: "Export", data: "Your data", method: "Method" },
+  nav: { overview: "Overview", map: "Map", regions: "{Groups}", export: "Export", data: "Your data", method: "Method" },
   logout: "Sign out",
   login: {
     title: "{org} access",
@@ -187,6 +203,22 @@ const en: Dict = {
     average: "5-season average",
     lastWeek: "Last week",
     note: "Satellite fire detections, not number of fires or area burned.",
+    mostActive: "Most active this season",
+    seeAll: "See all {groups}",
+    openMap: "Open the map",
+  },
+  regions: {
+    lead: "Every {group} with its season to date and 7-day risk. Search, sort and open any of them.",
+    search: "Search a {group} or {unit}…",
+    sort: "Sort by",
+    code: "Code",
+    name: "Name",
+    current: "This season",
+    vsAverage: "vs average",
+    risk: "Risk",
+    count: "{n} of {total}",
+    none: "No results.",
+    jump: "Go to another {group}",
   },
   map: {
     title: "Fire detection map",

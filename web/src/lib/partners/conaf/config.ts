@@ -27,7 +27,7 @@ const GROUPS: Group[] = [
     units: [u("Valparaíso"), u("Marga Marga"), u("Quillota"), u("San Antonio"), u("San Felipe de Aconcagua"), u("Los Andes"), u("Petorca")],
   },
   {
-    id: "metropolitana", code: "RM", name: "Metropolitana de Santiago", short: "Metropolitana",
+    id: "metropolitana", code: "RM", codeSort: 13, name: "Metropolitana de Santiago", short: "Metropolitana",
     units: [u("Santiago"), u("Cordillera"), u("Chacabuco"), u("Maipo"), u("Talagante"), u("Melipilla")],
   },
   { id: "ohiggins", code: "VI", name: "Libertador General Bernardo O'Higgins", short: "O'Higgins", units: [u("Cachapoal"), u("Colchagua"), u("Cardenal Caro")] },
@@ -67,6 +67,7 @@ export const CONAF: PartnerConfig = {
   groupLabel: { one: both("región", "region"), many: both("regiones", "regions") },
   unitLabel: { one: both("provincia", "province"), many: both("provincias", "provinces") },
   groups: GROUPS,
+  orderLabel: both("De norte a sur", "North to south"),
   focus: ["biobio", "valparaiso"],
   excluded: [{ slug: "cl-easter-island", name: "Isla de Pascua", reason: both("Se informa aparte de Valparaíso continental.", "Reported apart from mainland Valparaíso.") }],
   shapes: { groups: "/partners/conaf/groups.geojson", units: "/partners/conaf/units.geojson" },

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Database, Download, FileText, LayoutDashboard, LogOut, Map as MapIcon, Menu, Moon, Sun, X } from "lucide-react";
+import { Database, Download, FileText, LayoutDashboard, List, LogOut, Map as MapIcon, Menu, Moon, Sun, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -8,7 +8,6 @@ import { Wordmark } from "@/components/layout/logo";
 import { useTheme } from "@/components/layout/theme-toggle";
 import { cn } from "@/lib/cn";
 import { fmtDate, LANG_COOKIE, type Lang } from "@/lib/partners/i18n";
-import { groupName } from "@/lib/partners/registry";
 import { usePartner } from "./context";
 
 export const LANG_NAME: Partial<Record<Lang, string>> = { es: "Español", en: "English", az: "Azərbaycan", pt: "Português", fr: "Français" };
@@ -42,10 +41,6 @@ export function PartnerSidebar({ user, dataEnd }: { user: string; dataEnd: strin
   const [open, setOpen] = useState(false);
   // the server may see the rewritten /conaf path, the browser the public one: compare without it
   const path = usePathname().replace(/^\/conaf(?=\/|$)/, "") || "/";
-  const inRegions = path.startsWith("/region");
-  // the list of groups opens by itself on their pages; elsewhere it stays folded so every section shows
-  const [regionsToggled, setRegionsOpen] = useState<boolean | null>(null);
-  const regionsOpen = regionsToggled ?? inRegions;
 
   const item = (href: string, label: string, Icon: typeof MapIcon, active: boolean) => (
     <Link
@@ -71,38 +66,8 @@ export function PartnerSidebar({ user, dataEnd }: { user: string; dataEnd: strin
       <nav className="flex-1 overflow-y-auto px-3 pb-4">
         <div className="space-y-0.5">
           {item("/", t.nav.overview, LayoutDashboard, path === "/")}
-          <button
-            type="button"
-            onClick={() => setRegionsOpen(!regionsOpen)}
-            className={cn("flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[14px] transition", inRegions ? "text-text" : "text-dim hover:text-text")}
-          >
-            <MapIcon className={cn("size-[17px]", inRegions ? "text-[var(--accent-text)]" : "text-faint")} />
-            <span className="flex-1">{t.nav.regions}</span>
-            <ChevronDown className={cn("size-4 text-faint transition", regionsOpen ? "" : "-rotate-90")} />
-          </button>
-          {regionsOpen && (
-            <ul className="mb-1 ml-[22px] border-l border-line pl-2">
-              {partner.groups.map((r) => {
-                const active = path === `/region/${r.id}` || r.units.some((u) => path === `/region/${u.slug}`);
-                return (
-                  <li key={r.id}>
-                    <Link
-                      href={`/region/${r.id}`}
-                      onClick={() => setOpen(false)}
-                      className={cn(
-                        "flex items-baseline gap-2 rounded-md px-2 py-[5px] text-[13px] transition",
-                        active ? "bg-panel-hover text-text" : "text-dim hover:text-text",
-                      )}
-                    >
-                      <span className="w-7 shrink-0 text-[11px] tabular text-faint">{r.code}</span>
-                      <span className="truncate">{groupName(r, true)}</span>
-                      {partner.focus.includes(r.id) && <span className="ml-auto size-1.5 shrink-0 self-center rounded-full bg-ember-500" aria-hidden />}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+          {item("/map", t.nav.map, MapIcon, path === "/map")}
+          {item("/regions", t.nav.regions, List, path === "/regions" || path.startsWith("/region/"))}
           {item("/download", t.nav.export, Download, path === "/download")}
           {item("/data", t.nav.data, Database, path === "/data")}
           {item("/method", t.nav.method, FileText, path === "/method")}

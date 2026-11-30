@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useMap } from "@/components/map/base-map";
 import { http } from "@/lib/client";
 import { regionsViewQuery } from "@/lib/map-data";
+import { useExploreScope } from "@/components/explore/scope";
 
 /*
  * Region polygons are loaded by the browser, never during server rendering, and
@@ -94,8 +95,10 @@ export function useViewportRegions(): { geojson: FeatureCollection | null; count
       map.off("moveend", update);
     };
   }, [map]);
+  // a partner's Explore shows only its country's regions (see explore/scope.tsx)
+  const country = useExploreScope()?.country;
   const { data } = useQuery({
-    ...regionsViewQuery(view?.zoom, view?.bbox),
+    ...regionsViewQuery(view?.zoom, view?.bbox, country),
     enabled: view !== null,
     placeholderData: keepPreviousData,
   });

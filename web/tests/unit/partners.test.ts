@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { regionsViewQuery } from "@/lib/map-data";
 import { dictFor } from "@/lib/partners/i18n";
 import { allUnits, listPartners, partnerForHost } from "@/lib/partners/registry";
 import { monthStarts, seasonLabel, seasonOf, seasonWeek, spearman, SEASON_WEEKS } from "@/lib/partners/season";
@@ -18,6 +19,13 @@ describe("partner hosts", () => {
     expect(partnerForHost("localhost:3000")).toBeUndefined();
     expect(partnerForHost("conaf.example.com")).toBeUndefined();
     expect(partnerForHost("nobody.odlar.app")).toBeUndefined();
+  });
+});
+
+describe("odlar.app's Explore is unchanged without a partner scope", () => {
+  it("asks for region shapes exactly as before", () => {
+    expect(regionsViewQuery(6, "40,35,50,45").queryKey).toEqual(["regions-view", 6, "40,35,50,45"]);
+    expect(regionsViewQuery(6, "40,35,50,45", "cl").queryKey).toEqual(["regions-view", 6, "40,35,50,45", "cl"]);
   });
 });
 

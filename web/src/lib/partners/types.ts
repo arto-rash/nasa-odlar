@@ -14,6 +14,8 @@ export type Unit = { slug: string; name: string };
 export type Group = {
   id: string; // url-safe, stable
   code?: string; // the partner's own code (e.g. CONAF's roman numerals)
+  /** Position of the code when sorting by code, where the code itself does not say (Chile's RM is region XIII). */
+  codeSort?: number;
   name: string;
   short?: string;
   units: Unit[];
@@ -43,6 +45,8 @@ export type PartnerConfig = {
   groupLabel: { one: Text; many: Text };
   unitLabel: { one: Text; many: Text };
   groups: Group[];
+  /** What the order of `groups` means, offered as a sort ("De norte a sur"). Omit if the order means nothing. */
+  orderLabel?: Text;
   /** Groups highlighted on the overview (the partner's priorities). */
   focus: string[];
   /** Units left out of every group, with the reason shown in the method page. */

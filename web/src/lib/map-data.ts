@@ -11,10 +11,10 @@ export const AFTERGLOW_WEEKS = 3;
 const FIRST_YEAR = 2000;
 const PACK_VERSION = 1; // raise when the files are rebuilt with another layout or sample
 
-export function regionsViewQuery(zoom: number | undefined, bbox: string | null | undefined) {
+export function regionsViewQuery(zoom: number | undefined, bbox: string | null | undefined, country?: string) {
   return {
-    queryKey: ["regions-view", zoom, bbox],
-    queryFn: () => http<FeatureCollection>(`/regions/geojson?zoom=${zoom}${bbox ? `&bbox=${bbox}` : ""}`),
+    queryKey: country ? ["regions-view", zoom, bbox, country] : ["regions-view", zoom, bbox],
+    queryFn: () => http<FeatureCollection>(`/regions/geojson?zoom=${zoom}${bbox ? `&bbox=${bbox}` : ""}${country ? `&country=${country}` : ""}`),
     staleTime: 10 * 60_000,
   };
 }
