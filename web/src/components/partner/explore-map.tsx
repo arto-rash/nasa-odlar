@@ -32,17 +32,15 @@ export function PartnerExplore({ timeline, initialWeek }: { timeline: TimelinePo
   // Explore's text in Spanish where the dashboard is in Spanish; English otherwise.
   // The locale stays "en" so its links ("/region/…") match the dashboard's own paths.
   const messages = lang === "es" ? { ...en, ...es } : en;
-  // the country's provinces, once: the light shapes of the dashboard (~190 KB) with each
-  // province's live properties (~25 KB), so borders show at every zoom with no waiting
+  // the country's provinces, once: each province's live properties (~25 KB) on the light
+  // shapes (~190 KB) so borders show at once, then on the detailed ones (~500 KB gzipped)
   const [regions, setRegions] = useState<FeatureCollection | null>(null);
   useEffect(() => {
     let alive = true;
     type Row = { id: number; slug: string; name_en: string; name_az: string; country: string; country_name_en: string; country_name_az: string; level: string; risk?: { probability: number; level: string } | null };
-    Promise.all([
-      fetch(partner.shapes.units).then((r) => r.json() as Promise<FeatureCollection>),
-      fetch(`/api/v1/regions?country=${partner.country}&lite=1`).then((r) => r.json() as Promise<Row[]>),
-    ])
-      .then(([shapes, rows]) => {
+    const shapesOf = (url: string) => fetch(url).then((r) => r.json() as Promise<FeatureCollection>);
+    const rowsP = fetch(`/api/v1/regions?country=${partner.country}&lite=1`).then((r) => r.json() as Promise<Row[]>);
+    const merge = (shapes: FeatureCollection, rows: Row[]): FeatureCollection => {
         const bySlug = new Map(rows.map((r) => [r.slug, r]));
         const names = new Map(partner.groups.flatMap((g) => g.units.map((u) => [u.slug, u.name] as const)));
         const features = shapes.features.flatMap((f) => {
@@ -58,13 +56,23 @@ export function PartnerExplore({ timeline, initialWeek }: { timeline: TimelinePo
             },
           }];
         });
-        if (alive) setRegions({ type: "FeatureCollection", features });
-      })
+        return { type: "FeatureCollection", features };
+    };
+    let detailed = false;
+    Promise.all([shapesOf(partner.shapes.units), rowsP])
+      .then(([s, rows]) => alive && !detailed && setRegions(merge(s, rows)))
       .catch(() => {});
+    if (partner.shapes.map)
+      Promise.all([shapesOf(partner.shapes.map), rowsP])
+        .then(([s, rows]) => {
+          detailed = true;
+          if (alive) setRegions(merge(s, rows));
+        })
+        .catch(() => {});
     return () => {
       alive = false;
     };
-  }, [partner.shapes.units, partner.country, partner.groups]);
+  }, [partner.shapes.units, partner.shapes.map, partner.country, partner.groups]);
   return (
     <div className="fixed inset-x-0 bottom-0 top-[61px] z-0 lg:left-[264px] lg:top-0">
       <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">

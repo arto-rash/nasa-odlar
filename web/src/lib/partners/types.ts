@@ -51,8 +51,10 @@ export type PartnerConfig = {
   focus: string[];
   /** Units left out of every group, with the reason shown in the method page. */
   excluded?: { slug: string; name: string; reason: Text }[];
-  /** Map shapes, made by ml/odlar/partner_shapes.py: { groups, units } under public/partners/<id>/. */
-  shapes: { groups: string; units: string };
+  /** Map shapes under public/partners/<id>/: groups and units are light (~1-2 km, for the
+   *  dashboard's small maps); map is the units at ~150 m for the interactive map, swapped in
+   *  once loaded. */
+  shapes: { groups: string; units: string; map?: string };
   /** The partner's own published statistics, compared season by season (server-side file). */
   publicStats?: { label: Text; source: Text };
   connectors: Connector[];
