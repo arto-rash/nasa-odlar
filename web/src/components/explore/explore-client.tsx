@@ -26,7 +26,7 @@ import { FORECAST_STOPS } from "@/components/map/layers";
 import { Timeline } from "./timeline";
 import { FireDetail, FiresLayer, FiresList, FitFire } from "./fires";
 import { StaticSourcesLayer, useStaticSources } from "./static-sources";
-import { ImageryLayers } from "@/components/map/imagery";
+import { ImageryLayers, imageryLoaded } from "@/components/map/imagery";
 import { RegionPlace } from "@/components/ui/region-place";
 import { useExploreScope } from "./scope";
 import { useTheme } from "@/components/layout/theme-toggle";
@@ -112,6 +112,15 @@ export function ExploreClient({
   // after yesterday, the newest day NASA has), and none for forecast weeks
   const [yesterday] = useState(() => new Date(Date.now() - 864e5).toISOString().slice(0, 10));
   const nasaDay = isFuture ? null : [addDays(apiWeek, 6), yesterday].sort()[0];
+  const dayOf = (w: string) => [addDays(w, 6), yesterday].sort()[0];
+  // (partner maps) the next weeks' pictures load unseen while playing, see ImageryLayers
+  const upcomingDays = (() => {
+    if (!playing || isFuture) return [];
+    const at = timeline.findIndex((p) => p.week === apiWeek);
+    return [1, 2].flatMap((k) => (timeline[at + k] ? [dayOf(timeline[at + k].week)] : []));
+  })();
+  const waited = useRef(0);
+  const mapRef = useRef<import("maplibre-gl").Map | null>(null);
   const packResults = useQueries({
     // with no file for the view, the world's (if loaded) shows until the query answers
     queries: yearsFor(week).map((y) => ({ ...weekPackQuery(y, packArea ?? "world"), enabled: packArea !== null && !isFuture })),
@@ -165,11 +174,20 @@ export function ExploreClient({
         const ready = packArea
           ? yearsFor(w).every((y) => qc.getQueryData(["week-pack", packArea, y]))
           : qc.getQueryData(["hotspots", w, viewQuery]);
-        return ready ? next : i;
+        // partner maps: also NASA's picture of that week, if shown (at most ~3 s, so a slow
+        // or failing image server slows playback down but never stops it)
+        const picture = !(scope && layers.imagery === "satellite" && layers.nasaDay) || imageryLoaded(mapRef.current, dayOf(w)) || waited.current * (700 / speed) > 3000;
+        if (ready && picture) {
+          waited.current = 0;
+          return next;
+        }
+        waited.current += 1;
+        return i;
       });
     }, 700 / speed);
     return () => clearInterval(id);
-  }, [playing, speed, timeline, qc, viewQuery, packArea]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playing, speed, timeline, qc, viewQuery, packArea, scope, layers.imagery, layers.nasaDay]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -273,6 +291,9 @@ export function ExploreClient({
         className={scope ? "absolute inset-0 [&_.maplibregl-ctrl-top-right]:!top-3 [&_.maplibregl-ctrl-top-right]:!right-3" : "absolute inset-0 [&_.maplibregl-ctrl-top-right]:!top-[84px] [&_.maplibregl-ctrl-top-right]:!right-2 sm:[&_.maplibregl-ctrl-top-right]:!right-3"}
         controlsPosition="top-right"
         options={scope ? { doubleClickZoom: false, bounds: scope.bounds, fitBoundsOptions: { padding: 40 } } : { doubleClickZoom: false }}
+        onReady={(m) => {
+          mapRef.current = m;
+        }}
       >
         <MapViewWatcher onChange={setView} />
         <FlyTo slug={initialRegion} duration={0} />
@@ -290,7 +311,9 @@ export function ExploreClient({
         <HotspotLayer points={points} visible={layers.hotspots} sensors={sensors} onImagery={layers.imagery === "satellite"} />
         {fires && <FiresLayer events={fireData?.events ?? []} selected={fireId} onPick={setFireId} />}
         {layers.flares && <StaticSourcesLayer data={flares} />}
-        {layers.imagery === "satellite" && <ImageryLayers day={layers.nasaDay ? nasaDay : null} />}
+        {layers.imagery === "satellite" && (
+          <ImageryLayers day={layers.nasaDay ? nasaDay : null} buffered={!!scope} upcoming={layers.nasaDay && scope ? upcomingDays : []} />
+        )}
         <FitFire id={fireId} />
         <AoiLayer
           drawing={drawing}
