@@ -35,6 +35,9 @@ export function PartnerExplore({ timeline, initialWeek }: { timeline: TimelinePo
   // the country's provinces, once: each province's live properties (~25 KB) on the light
   // shapes (~190 KB) so borders show at once, then on the detailed ones (~500 KB gzipped)
   const [regions, setRegions] = useState<FeatureCollection | null>(null);
+  // tile URLs must be absolute for the map; this component only renders in the browser's map page
+  const b = partner.shapes.borders;
+  const borders = b && typeof window !== "undefined" ? { tiles: `${window.location.origin}${b.path}/{z}/{x}/{y}.pbf`, maxzoom: b.maxzoom } : undefined;
   useEffect(() => {
     let alive = true;
     type Row = { id: number; slug: string; name_en: string; name_az: string; country: string; country_name_en: string; country_name_az: string; level: string; risk?: { probability: number; level: string } | null };
@@ -78,7 +81,7 @@ export function PartnerExplore({ timeline, initialWeek }: { timeline: TimelinePo
       <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
         <QueryClientProvider client={client}>
           <Tooltip.Provider delayDuration={120} skipDelayDuration={300}>
-            <ExploreScopeProvider value={{ country: partner.country, bounds: partner.bounds, light: PAPER_MAP, regions }}>
+            <ExploreScopeProvider value={{ country: partner.country, bounds: partner.bounds, light: PAPER_MAP, regions, borders }}>
               <ExploreClient timeline={timeline} initialWeek={initialWeek} />
             </ExploreScopeProvider>
           </Tooltip.Provider>

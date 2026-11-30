@@ -408,7 +408,7 @@ export function ExploreClient({
                   </p>
                 )}
               </div>
-              <div className="mt-4 border-t border-line pt-4">
+              <div className={cn("mt-4 border-t border-line pt-4", scope && "px-0.5")}>
                 {!drawing && !aoiClosed ? (
                   <button
                     onClick={() => {

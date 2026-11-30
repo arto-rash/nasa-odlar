@@ -70,7 +70,10 @@ export const CONAF: PartnerConfig = {
   orderLabel: both("De norte a sur", "North to south"),
   focus: ["biobio", "valparaiso"],
   excluded: [{ slug: "cl-easter-island", name: "Isla de Pascua", reason: both("Se informa aparte de Valparaíso continental.", "Reported apart from mainland Valparaíso.") }],
-  shapes: { groups: "/partners/conaf/groups.geojson", units: "/partners/conaf/units.geojson", map: "/partners/conaf/map.geojson" },
+  shapes: { groups: "/partners/conaf/groups.geojson", units: "/partners/conaf/units.geojson", map: "/partners/conaf/map.geojson",
+    // geoBoundaries CHL ADM2 (OpenStreetMap) at full resolution
+    borders: { path: "/partners/conaf/borders", maxzoom: 11 },
+  },
   publicStats: {
     label: both("Estadísticas públicas de CONAF", "CONAF public statistics"),
     source: both(

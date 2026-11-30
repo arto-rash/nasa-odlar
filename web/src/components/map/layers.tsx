@@ -281,7 +281,8 @@ export function RegionsLayer({
       paint: {
         "line-color": mode === "risk" ? lc.riskLine : (paperLine ?? lc.regionLine),
         // a partner map shows one country: its provinces are the map, visible from the first view
-        "line-opacity": mode === "risk" ? 0.55 : regionScope ? 0.7 : 0.28,
+        // (with full-resolution border tiles, those draw the lines: see BorderTiles)
+        "line-opacity": regionScope?.borders ? 0 : mode === "risk" ? 0.55 : regionScope ? 0.7 : 0.28,
         "line-width": regionScope ? ["interpolate", ["linear"], ["zoom"], 3, 0.7, 6, 1, 10, 1.5] : ["interpolate", ["linear"], ["zoom"], 5, 0.4, 10, 1.2],
       },
     },
@@ -330,6 +331,48 @@ export function RegionsLayer({
       map.off("click", "regions-fill", click);
     };
   }, [map, onHover, onClick, visible]);
+  return regionScope?.borders ? (
+    <BorderTiles
+      tiles={regionScope.borders.tiles}
+      maxzoom={regionScope.borders.maxzoom}
+      visible={visible}
+      color={mode === "risk" ? lc.riskLine : (paperLine ?? lc.regionLine)}
+      opacity={mode === "risk" ? 0.55 : 0.7}
+    />
+  ) : null;
+}
+
+/** A partner's province borders at full resolution, from static vector tiles: each zoom
+ *  gets the detail it needs, so the lines follow the basemap's borders bend for bend. */
+function BorderTiles({ tiles, maxzoom, visible, color, opacity }: { tiles: string; maxzoom: number; visible: boolean; color: string; opacity: number }) {
+  const map = useMap();
+  useEffect(() => {
+    if (!map) return;
+    if (!map.getSource("region-borders")) map.addSource("region-borders", { type: "vector", tiles: [tiles], minzoom: 3, maxzoom });
+    return () => {
+      try {
+        if (map.getStyle() && map.getSource("region-borders")) {
+          if (map.getLayer("regions-borders")) map.removeLayer("regions-borders");
+          map.removeSource("region-borders");
+        }
+      } catch {}
+    };
+  }, [map, tiles, maxzoom]);
+  useLayer(
+    {
+      id: "regions-borders",
+      type: "line",
+      source: "region-borders",
+      "source-layer": "borders",
+      layout: { visibility: visible ? "visible" : "none", "line-join": "round", "line-cap": "round" },
+      paint: {
+        "line-color": color,
+        "line-opacity": opacity,
+        "line-width": ["interpolate", ["linear"], ["zoom"], 3, 0.7, 6, 1, 10, 1.5],
+      },
+    },
+    "places",
+  );
   return null;
 }
 

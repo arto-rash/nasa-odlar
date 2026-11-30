@@ -17,6 +17,10 @@ export type ExploreScope = {
   /** The country's province shapes with live properties (id, slug, names, risk_level),
    *  loaded once: used at every zoom instead of the per-view shape queries. null while loading. */
   regions?: import("geojson").FeatureCollection | null;
+  /** Province borders at full resolution as vector tiles (absolute URL template ending in
+   *  {z}/{x}/{y}.pbf, layer "borders", zooms 3 to `maxzoom`): drawn instead of the lines of
+   *  `regions`, which are simplified. */
+  borders?: { tiles: string; maxzoom: number };
 };
 
 const ScopeCtx = createContext<ExploreScope | null>(null);

@@ -53,8 +53,9 @@ export type PartnerConfig = {
   excluded?: { slug: string; name: string; reason: Text }[];
   /** Map shapes under public/partners/<id>/: groups and units are light (~1-2 km, for the
    *  dashboard's small maps); map is the units at ~150 m for the interactive map, swapped in
-   *  once loaded. */
-  shapes: { groups: string; units: string; map?: string };
+   *  once loaded; borders are the units' borders at full resolution as static vector tiles
+   *  ({path}/{z}/{x}/{y}.pbf, layer "borders"). */
+  shapes: { groups: string; units: string; map?: string; borders?: { path: string; maxzoom: number } };
   /** The partner's own published statistics, compared season by season (server-side file). */
   publicStats?: { label: Text; source: Text };
   connectors: Connector[];
