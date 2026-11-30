@@ -517,22 +517,17 @@ export function ExploreClient({
 }
 
 function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
-  // partner dashboards: the knob animates only its own slide; with `layout` it also animated
-  // every move of its row (e.g. all rows shifting when the satellite's NASA-day switch appears)
-  const fixed = !!useExploreScope();
+  // the knob animates only its own slide (with `layout` it also animated every move of its row,
+  // e.g. all rows shifting when the satellite's NASA-day switch appears)
   return (
     <button role="switch" aria-checked={on} onClick={() => onChange(!on)} className="flex w-full items-center gap-3 rounded-md px-1 py-1.5 text-left text-[13.5px] transition hover:bg-panel-hover/50">
       <span className={cn("relative h-5 w-8 shrink-0 rounded-full transition-colors", on ? "bg-ember-500" : "bg-line-strong")}>
-        {fixed ? (
-          <motion.span
-            className="absolute left-0.5 top-0.5 size-4 rounded-full bg-white shadow"
-            initial={false}
-            animate={{ x: on ? 12 : 0 }}
-            transition={{ type: "spring", stiffness: 600, damping: 35 }}
-          />
-        ) : (
-          <motion.span layout className="absolute top-0.5 size-4 rounded-full bg-white shadow" style={{ left: on ? 14 : 2 }} transition={{ type: "spring", stiffness: 600, damping: 35 }} />
-        )}
+        <motion.span
+          className="absolute left-0.5 top-0.5 size-4 rounded-full bg-white shadow"
+          initial={false}
+          animate={{ x: on ? 12 : 0 }}
+          transition={{ type: "spring", stiffness: 600, damping: 35 }}
+        />
       </span>
       <span className={on ? "text-text" : "text-dim"}>{label}</span>
     </button>
