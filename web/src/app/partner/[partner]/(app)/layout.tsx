@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { PartnerSidebar } from "@/components/partner/nav";
-import { dataEnd } from "@/lib/partners/data";
+import { dataEnd, warmPartner } from "@/lib/partners/data";
 import { currentUser, getT, partnerOf } from "@/lib/partners/server";
 
 export default async function PartnerShell({ children, params }: { children: React.ReactNode; params: Promise<{ partner: string }> }) {
@@ -8,6 +8,7 @@ export default async function PartnerShell({ children, params }: { children: Rea
   // the proxy already turns visitors without a session away; this is the second lock
   const user = await currentUser(p);
   if (!user) redirect("/login");
+  warmPartner(p);
   const { t } = await getT(p);
   const end = await dataEnd().catch(() => null);
   return (

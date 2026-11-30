@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/partner/login-form";
 import { Brand } from "@/components/partner/nav";
+import { warmPartner } from "@/lib/partners/data";
 import { currentUser, getT, partnerOf } from "@/lib/partners/server";
 
 export const metadata: Metadata = { title: "Login" };
@@ -9,6 +10,8 @@ export const metadata: Metadata = { title: "Login" };
 export default async function PartnerLogin({ params, searchParams }: { params: Promise<{ partner: string }>; searchParams: Promise<{ next?: string }> }) {
   const p = await partnerOf(params);
   if (await currentUser(p)) redirect("/");
+  // most visits start here: have the dashboard's data ready by the time they sign in
+  warmPartner(p);
   const { t } = await getT(p);
   const { next } = await searchParams;
   return (

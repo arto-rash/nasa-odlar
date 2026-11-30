@@ -6,19 +6,42 @@ import type { Group, PartnerConfig } from "./types";
 
 export type { Week } from "./season";
 
-// Unit series change once a day; keep parsed copies for 10 minutes so an overview
-// of dozens of units does not refetch and reparse on every request.
-const TTL = 10 * 60_000;
-const memo = new Map<string, { t: number; v: Promise<unknown> }>();
+// Unit series change once a day (the 06:30 UTC refresh). Parsed copies are kept in
+// memory and refreshed in the background after 10 minutes (stale-while-revalidate):
+// a visitor never waits for a refetch once a value exists, only on the very first
+// load after a restart, which warmPartner() starts as early as possible.
+const FRESH = 10 * 60_000;
+type Entry = { t: number; v: Promise<unknown>; ok: boolean; refreshing: boolean };
+const memo = new Map<string, Entry>();
 function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
   const hit = memo.get(key);
-  if (hit && Date.now() - hit.t < TTL) return hit.v as Promise<T>;
-  const v = load().catch((e) => {
-    memo.delete(key);
-    throw e;
-  });
-  memo.set(key, { t: Date.now(), v });
-  return v;
+  if (hit && (Date.now() - hit.t < FRESH || !hit.ok)) return hit.v as Promise<T>;
+  if (hit) {
+    // stale: answer with what we have, refresh once in the background
+    if (!hit.refreshing) {
+      hit.refreshing = true;
+      load().then(
+        (fresh) => memo.set(key, { t: Date.now(), v: Promise.resolve(fresh), ok: true, refreshing: false }),
+        () => {
+          hit.refreshing = false; // keep serving the old value; try again on a later request
+        },
+      );
+    }
+    return hit.v as Promise<T>;
+  }
+  const entry: Entry = { t: Date.now(), v: Promise.resolve(), ok: false, refreshing: false };
+  entry.v = load().then(
+    (v) => {
+      entry.ok = true;
+      return v;
+    },
+    (e) => {
+      memo.delete(key);
+      throw e;
+    },
+  );
+  memo.set(key, entry);
+  return entry.v as Promise<T>;
 }
 
 type ApiWeek = Week & { viirs_n: number; frp_modis: number; frp_viirs: number };
@@ -54,6 +77,11 @@ export function sumWeeks(series: Week[][]): Week[] {
 
 export function groupWeekly(p: PartnerConfig, group: Group): Promise<Week[]> {
   return cached(`g:${p.id}:${group.id}`, async () => sumWeeks(await Promise.all(group.units.map((u) => unitWeekly(u.slug)))));
+}
+
+/** Start loading everything a partner's pages need, without waiting for it (first request after a restart). */
+export function warmPartner(p: PartnerConfig): void {
+  void Promise.all([allGroupsWeekly(p), unitsMeta(p), dataEnd()]).catch(() => {});
 }
 
 export const allGroupsWeekly = (p: PartnerConfig) => Promise.all(p.groups.map(async (g) => ({ group: g, rows: await groupWeekly(p, g) })));

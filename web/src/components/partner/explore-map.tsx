@@ -3,13 +3,20 @@
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
+import dynamic from "next/dynamic";
 import { useState } from "react";
-import { ExploreClient } from "@/components/explore/explore-client";
 import { ExploreScopeProvider } from "@/components/explore/scope";
 import es from "@/lib/partners/explore-es.json";
 import type { TimelinePoint } from "@/lib/types";
 import en from "../../../messages/en.json";
 import { usePartner } from "./context";
+
+// The map, its layers and MapLibre are only needed on this page and only in the
+// browser: they load here, behind a placeholder, not with every dashboard page.
+const ExploreClient = dynamic(() => import("@/components/explore/explore-client").then((m) => m.ExploreClient), {
+  ssr: false,
+  loading: () => <div className="skeleton absolute inset-3 rounded-xl" />,
+});
 
 /** ODLAR's own Explore (timeline, play/pause, satellite view, fires, forecast
  *  weeks, area drawing) limited to the partner's country, in the partner's language. */
