@@ -8,6 +8,7 @@ import { fmt, fmtDate } from "@/lib/partners/i18n";
 import { seasonOf, seasonWeek } from "@/lib/partners/season";
 import { usePartner } from "./context";
 import { DateRangePicker } from "./date-range-picker";
+import { DayBars, PeriodMap, usePeriod } from "./period-view";
 import { SeasonCalendar } from "./season-calendar";
 
 /** One week of the record: Monday, corrected value, its range, raw count. */
@@ -71,6 +72,13 @@ export function CalendarPanel({ cal, weeks, area }: { cal: Cal; weeks: WeekRow[]
   };
 
   const ok = result && !result.error ? result : null;
+  // up to 92 days: the detections on exactly those days (the calendar itself is weekly)
+  const exact = !!ok && ok.days <= 92;
+  const period = usePeriod(area, from, to, exact);
+  const loaded = period && period !== "error" ? period : null;
+  const count = loaded ? loaded.days.reduce((a, [, m, v]) => [a[0] + m, a[1] + v], [0, 0]) : null;
+  const slugs = partner.groups.find((g) => g.id === area)?.units.map((u) => u.slug) ?? [area];
+  const dayLabel = (n: number) => (n === 1 ? s.day1 : s.days.replace("{n}", String(n)));
 
   return (
     <div className="space-y-4">
@@ -93,22 +101,48 @@ export function CalendarPanel({ cal, weeks, area }: { cal: Cal; weeks: WeekRow[]
         {result?.error && <p className="mt-2.5 text-[12.5px] text-risk-extreme">{s.invalid}</p>}
         {ok && (
           <div className="mt-3 grid gap-3 border-t border-line pt-3 md:grid-cols-[1fr_1fr_auto] md:items-center">
-            <div>
-              <p className="text-[12px] text-faint">
-                {fmtDate(from, lang)} – {fmtDate(to, lang)} · {s.weeks.replace("{n}", String(ok.n))}
-              </p>
-              <p className="mt-0.5">
-                <span className="font-display text-[24px] leading-none tabular">{fmt(ok.value, lang)}</span>{" "}
-                <span className="text-[13px] text-dim">{s.result}</span>
-              </p>
-              <p className="mt-0.5 text-[12px] text-faint">
-                {ok.hi > ok.lo && <>{s.range} {fmt(ok.lo, lang)}–{fmt(ok.hi, lang)} · </>}
-                {s.raw} {fmt(ok.raw, lang)}
-              </p>
-            </div>
+            {exact ? (
+              <div>
+                <p className="text-[12px] text-faint">
+                  {from === to ? fmtDate(from, lang) : `${fmtDate(from, lang)} – ${fmtDate(to, lang)}`} · {dayLabel(ok.days)}
+                </p>
+                {count ? (
+                  <>
+                    <p className="mt-0.5">
+                      <span className="font-display text-[24px] leading-none tabular">{fmt(count[0] + count[1], lang)}</span>{" "}
+                      <span className="text-[13px] text-dim">{s.exact}</span>
+                    </p>
+                    <p className="mt-0.5 text-[12px] text-faint">{s.sensors.replace("{m}", fmt(count[0], lang)).replace("{v}", fmt(count[1], lang))}</p>
+                  </>
+                ) : (
+                  <p className={cn("mt-1.5 text-[13px]", period === "error" ? "text-risk-extreme" : "text-faint")}>{period === "error" ? s.failed : s.loading}</p>
+                )}
+                <p className="mt-1 text-[12px] text-faint">
+                  {s.weekly.replace("{value}", fmt(ok.value, lang))}
+                  {ok.hi > ok.lo && <> ({s.range} {fmt(ok.lo, lang)}–{fmt(ok.hi, lang)})</>}
+                </p>
+              </div>
+            ) : (
+              <div>
+                <p className="text-[12px] text-faint">
+                  {fmtDate(from, lang)} – {fmtDate(to, lang)} · {s.weeks.replace("{n}", String(ok.n))}
+                </p>
+                <p className="mt-0.5">
+                  <span className="font-display text-[24px] leading-none tabular">{fmt(ok.value, lang)}</span>{" "}
+                  <span className="text-[13px] text-dim">{s.result}</span>
+                </p>
+                <p className="mt-0.5 text-[12px] text-faint">
+                  {ok.hi > ok.lo && <>{s.range} {fmt(ok.lo, lang)}–{fmt(ok.hi, lang)} · </>}
+                  {s.raw} {fmt(ok.raw, lang)}
+                </p>
+                <p className="mt-0.5 text-[12px] text-faint">{s.longPeriod}</p>
+              </div>
+            )}
             {ok.average != null && (
               <div>
-                <p className="text-[12px] text-faint">{s.others}</p>
+                <p className="text-[12px] text-faint">
+                  {s.others} <span className="text-faint/80">({s.othersWeekly})</span>
+                </p>
                 <p className="mt-0.5 text-[14px]">
                   {s.average} <b className="tabular">{fmt(ok.average, lang)}</b>
                   {ok.average > 0 && (
@@ -134,6 +168,22 @@ export function CalendarPanel({ cal, weeks, area }: { cal: Cal; weeks: WeekRow[]
                 <span className="text-[12px] text-faint">{s.tooLong}</span>
               )}
             </div>
+          </div>
+        )}
+        {loaded && (
+          <div className="mt-3 border-t border-line pt-3">
+            {loaded.days.length === 0 ? (
+              <p className="text-[12.5px] text-faint">{s.none}</p>
+            ) : (
+              <div className={cn("grid gap-4", ok && ok.days > 1 && "md:grid-cols-[1fr_1.1fr] md:items-start")}>
+                {ok && ok.days > 1 && <DayBars period={loaded} from={from} to={to} />}
+                <div>
+                  <p className="mb-1.5 text-[12px] text-faint">{s.mapTitle}</p>
+                  <PeriodMap period={loaded} slugs={slugs} />
+                  {loaded.sampled && <p className="mt-1.5 text-[11.5px] text-faint">{s.sampled}</p>}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>
