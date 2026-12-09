@@ -60,6 +60,8 @@ export type PartnerConfig = {
   publicStats?: { label: Text; source: Text };
   /** The record checked against the partner's own fire records (Validation page). */
   validation?: import("./validation").Validation;
+  /** The partner's own statistics by fire cause (region pages); satellites can't see causes. */
+  causes?: import("./causes").CausesData;
   connectors: Connector[];
   method: { lead: Text; sections: MethodSection[] };
 };

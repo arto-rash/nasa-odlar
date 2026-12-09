@@ -4,6 +4,7 @@
 // kept apart: CONAF's mainland figures and the satellite record treat it separately.
 import type { Group, MethodSection, PartnerConfig, Text, Unit } from "../types";
 import { EN, ES } from "./method";
+import causes from "./causes.json";
 import validation from "./validation.json";
 
 const u = (name: string, slug?: string): Unit => ({
@@ -108,4 +109,5 @@ export const CONAF: PartnerConfig = {
   ],
   method: method(),
   validation: validation as PartnerConfig["validation"],
+  causes: causes as unknown as PartnerConfig["causes"],
 };

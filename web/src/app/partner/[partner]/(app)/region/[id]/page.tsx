@@ -4,6 +4,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CurveLegend, SeasonBars, SeasonCurve, type SeasonBar } from "@/components/partner/charts";
 import { CalendarPanel, type WeekRow } from "@/components/partner/calendar-panel";
+import { CausesCard } from "@/components/partner/causes-card";
+import { causesFor } from "@/lib/partners/causes";
 import { Card, Delta, RiskBadge, Stat } from "@/components/partner/ui";
 import { groupRisk, groupWeekly, seasonCalendar, seasonCurves, seasonToDate, seasonTotals, unitRisk, unitsMeta, unitWeekly } from "@/lib/partners/data";
 import { fmt, fmtDate, fmtFixed } from "@/lib/partners/i18n";
@@ -42,6 +44,8 @@ export default async function PartnerRegion({ params }: { params: Params }) {
     Promise.all(units.map(async (u) => ({ u, d: await unitRisk(u.slug) }))),
   ]);
   const cal = seasonCalendar(rows, start);
+  // the partner's own statistics by cause, for the whole region (not published per unit)
+  const causes = parent.code ? causesFor(p, parent.code) : null;
   // compact weekly rows for the date search (rounded: ~25 years × 52 weeks)
   const r1 = (v: number) => Math.round(v * 10) / 10;
   const weekRows: WeekRow[] = rows.map((w) => [w.week, r1(w.harmonized), r1(w.lo), r1(w.hi), w.naive]);
@@ -150,6 +154,8 @@ export default async function PartnerRegion({ params }: { params: Params }) {
           </p>
         )}
       </Card>
+
+      {causes && <CausesCard periods={causes} region={groupName(parent)} unit={unit ? unit.unit.name : undefined} edition={p.causes!.source.edition} />}
 
       <Card title={t.region.risk} lead={t.region.riskLead}>
         <div className="-mx-4 overflow-x-auto sm:-mx-5">
