@@ -39,7 +39,7 @@ function dangerColor(d: number) {
 }
 
 /** Seven small bars, one per day, height and colour by fire-weather danger. */
-function DangerDays({ days }: { days: [string, number][] }) {
+export function DangerDays({ days }: { days: [string, number][] }) {
   const { lang, t } = usePartner();
   if (!days.length) return <span className="text-faint">–</span>;
   return (
