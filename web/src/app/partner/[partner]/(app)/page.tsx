@@ -1,4 +1,4 @@
-import { ArrowRight, Map as MapIcon } from "lucide-react";
+import { ArrowRight, ShieldCheck, Map as MapIcon } from "lucide-react";
 import Link from "next/link";
 import { CurveLegend, SeasonCurve } from "@/components/partner/charts";
 import { Card, Delta, RiskBadge, Stat } from "@/components/partner/ui";
@@ -120,6 +120,23 @@ export default async function PartnerOverview({ params }: { params: Promise<{ pa
           </Link>
         </Card>
       </div>
+
+      {p.validation && (
+        <Link href="/validation" className="group flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-panel px-4 py-3.5 transition hover:border-line-strong">
+          <ShieldCheck className="size-5 shrink-0 text-[var(--accent-text)]" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[14px] font-medium">{t.validation.card}</span>
+            <span className="block text-[13px] text-dim">
+              {t.validation.cardText
+                .replace("{pct}", String(Math.round(p.validation.viirs.area_weighted_rate * 100)))
+                .replace("{big}", String(Math.round((p.validation.viirs_by_size.find((x) => x.size === ">1000 ha")?.rate ?? 0) * 100)))}
+            </span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-[13.5px] text-[var(--accent-text)] group-hover:underline">
+            {t.validation.cardLink} <ArrowRight className="size-3.5" />
+          </span>
+        </Link>
+      )}
     </div>
   );
 }

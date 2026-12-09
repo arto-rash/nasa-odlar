@@ -30,5 +30,5 @@ export async function currentUser(p: PartnerConfig): Promise<string | null> {
 export type { PartnerView } from "./types";
 export const viewOf = (p: PartnerConfig): PartnerView => ({
   id: p.id, org: p.org, orgFull: p.orgFull, logo: p.logo, languages: p.languages, bounds: p.bounds,
-  seasonStart: p.seasonStart, groups: p.groups, focus: p.focus, shapes: p.shapes, country: p.country,
+  seasonStart: p.seasonStart, groups: p.groups, focus: p.focus, shapes: p.shapes, country: p.country, hasValidation: !!p.validation,
 });

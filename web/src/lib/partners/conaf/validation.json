@@ -1,0 +1,468 @@
+{
+ "source": {
+  "name": "Fire Scars (Miranda et al. 2022, ESSD 14:3599), CONAF fire records 1985–2018",
+  "doi": "https://doi.org/10.1594/PANGAEA.941127",
+  "license": "CC-BY-4.0"
+ },
+ "method": {
+  "radius_km": 2,
+  "window_days": [
+   -1,
+   3
+  ],
+  "min_ha": 10,
+  "baseline": "same test with fire dates shifted ±1 year"
+ },
+ "fires": 7226,
+ "all": {
+  "fires": 7226,
+  "detected": 3593,
+  "rate": 0.4972,
+  "area_ha": 1353331.1,
+  "area_weighted_rate": 0.8404,
+  "false_match_baseline": 0.0214
+ },
+ "viirs": {
+  "fires": 3268,
+  "detected": 2237,
+  "rate": 0.6845,
+  "area_ha": 874672.5,
+  "area_weighted_rate": 0.9467,
+  "false_match_baseline": 0.0306
+ },
+ "modis": {
+  "fires": 3958,
+  "detected": 1356,
+  "rate": 0.3426,
+  "area_ha": 478658.6,
+  "area_weighted_rate": 0.646,
+  "false_match_baseline": 0.0138
+ },
+ "viirs_by_size": [
+  {
+   "size": "10-50 ha",
+   "fires": 2161,
+   "detected": 1300,
+   "rate": 0.6016,
+   "area_ha": 45399.4,
+   "area_weighted_rate": 0.6383,
+   "false_match_baseline": 0.0345
+  },
+  {
+   "size": "50-200 ha",
+   "fires": 691,
+   "detected": 551,
+   "rate": 0.7974,
+   "area_ha": 64024.0,
+   "area_weighted_rate": 0.8071,
+   "false_match_baseline": 0.0297
+  },
+  {
+   "size": "200-1000 ha",
+   "fires": 316,
+   "detected": 288,
+   "rate": 0.9114,
+   "area_ha": 128309.0,
+   "area_weighted_rate": 0.9219,
+   "false_match_baseline": 0.0158
+  },
+  {
+   "size": ">1000 ha",
+   "fires": 100,
+   "detected": 98,
+   "rate": 0.98,
+   "area_ha": 636940.0,
+   "area_weighted_rate": 0.9878,
+   "false_match_baseline": 0.0
+  }
+ ],
+ "all_by_size": [
+  {
+   "size": "10-50 ha",
+   "fires": 4825,
+   "detected": 1986,
+   "rate": 0.4116,
+   "area_ha": 99290.6,
+   "area_weighted_rate": 0.4422,
+   "false_match_baseline": 0.0224
+  },
+  {
+   "size": "50-200 ha",
+   "fires": 1521,
+   "detected": 914,
+   "rate": 0.6009,
+   "area_ha": 141230.9,
+   "area_weighted_rate": 0.6191,
+   "false_match_baseline": 0.0243
+  },
+  {
+   "size": "200-1000 ha",
+   "fires": 696,
+   "detected": 529,
+   "rate": 0.7601,
+   "area_ha": 278583.6,
+   "area_weighted_rate": 0.7804,
+   "false_match_baseline": 0.0115
+  },
+  {
+   "size": ">1000 ha",
+   "fires": 184,
+   "detected": 164,
+   "rate": 0.8913,
+   "area_ha": 834226.0,
+   "area_weighted_rate": 0.9453,
+   "false_match_baseline": 0.0082
+  }
+ ],
+ "upper": {
+  "all": {
+   "fires": 7226,
+   "detected": 3886,
+   "rate": 0.5378,
+   "area_ha": 1353331.1,
+   "area_weighted_rate": 0.8902,
+   "false_match_baseline": 0.0284
+  },
+  "viirs": {
+   "fires": 3268,
+   "detected": 2298,
+   "rate": 0.7032,
+   "area_ha": 874672.5,
+   "area_weighted_rate": 0.9645,
+   "false_match_baseline": 0.0407
+  },
+  "viirs_by_size": [
+   {
+    "size": "10-50 ha",
+    "fires": 2161,
+    "detected": 1330,
+    "rate": 0.6155,
+    "area_ha": 45399.4,
+    "area_weighted_rate": 0.6535,
+    "false_match_baseline": 0.0407
+   },
+   {
+    "size": "50-200 ha",
+    "fires": 691,
+    "detected": 566,
+    "rate": 0.8191,
+    "area_ha": 64024.0,
+    "area_weighted_rate": 0.8335,
+    "false_match_baseline": 0.0384
+   },
+   {
+    "size": "200-1000 ha",
+    "fires": 316,
+    "detected": 302,
+    "rate": 0.9557,
+    "area_ha": 128309.0,
+    "area_weighted_rate": 0.9634,
+    "false_match_baseline": 0.0364
+   },
+   {
+    "size": ">1000 ha",
+    "fires": 100,
+    "detected": 100,
+    "rate": 1.0,
+    "area_ha": 636940.0,
+    "area_weighted_rate": 1.0,
+    "false_match_baseline": 0.07
+   }
+  ]
+ },
+ "by_region": [
+  {
+   "group": "araucania",
+   "name": "Araucania",
+   "fires": 1538,
+   "detected": 866,
+   "rate": 0.5631,
+   "area_ha": 157598.7,
+   "area_weighted_rate": 0.7545,
+   "false_match_baseline": 0.0445
+  },
+  {
+   "group": "biobio",
+   "name": "BioBio",
+   "fires": 1838,
+   "detected": 986,
+   "rate": 0.5365,
+   "area_ha": 334436.3,
+   "area_weighted_rate": 0.8558,
+   "false_match_baseline": 0.0212
+  },
+  {
+   "group": "coquimbo",
+   "name": "Coquimbo",
+   "fires": 149,
+   "detected": 59,
+   "rate": 0.396,
+   "area_ha": 15374.6,
+   "area_weighted_rate": 0.5839,
+   "false_match_baseline": 0.0034
+  },
+  {
+   "group": "los-lagos",
+   "name": "Los Lagos",
+   "fires": 280,
+   "detected": 162,
+   "rate": 0.5786,
+   "area_ha": 22121.6,
+   "area_weighted_rate": 0.7532,
+   "false_match_baseline": 0.0321
+  },
+  {
+   "group": "los-rios",
+   "name": "Los Rios",
+   "fires": 120,
+   "detected": 36,
+   "rate": 0.3,
+   "area_ha": 5023.7,
+   "area_weighted_rate": 0.5555,
+   "false_match_baseline": 0.0042
+  },
+  {
+   "group": "maule",
+   "name": "Maule",
+   "fires": 849,
+   "detected": 395,
+   "rate": 0.4653,
+   "area_ha": 357464.6,
+   "area_weighted_rate": 0.9303,
+   "false_match_baseline": 0.0106
+  },
+  {
+   "group": "metropolitana",
+   "name": "Metropolitana",
+   "fires": 691,
+   "detected": 285,
+   "rate": 0.4124,
+   "area_ha": 124290.4,
+   "area_weighted_rate": 0.8362,
+   "false_match_baseline": 0.0087
+  },
+  {
+   "group": "ohiggins",
+   "name": "Ohiggins",
+   "fires": 720,
+   "detected": 294,
+   "rate": 0.4083,
+   "area_ha": 215858.2,
+   "area_weighted_rate": 0.8152,
+   "false_match_baseline": 0.0076
+  },
+  {
+   "group": "valparaiso",
+   "name": "Valparaiso",
+   "fires": 1041,
+   "detected": 510,
+   "rate": 0.4899,
+   "area_ha": 121162.9,
+   "area_weighted_rate": 0.7539,
+   "false_match_baseline": 0.0159
+  }
+ ],
+ "focus": {
+  "biobio": {
+   "viirs": {
+    "fires": 851,
+    "detected": 600,
+    "rate": 0.7051,
+    "area_ha": 184123.2,
+    "area_weighted_rate": 0.9583,
+    "false_match_baseline": 0.0288
+   },
+   "modis": {
+    "fires": 987,
+    "detected": 386,
+    "rate": 0.3911,
+    "area_ha": 150313.2,
+    "area_weighted_rate": 0.7302,
+    "false_match_baseline": 0.0147
+   },
+   "note": "includes Ñuble (CONAF historical region)"
+  },
+  "valparaiso": {
+   "viirs": {
+    "fires": 419,
+    "detected": 279,
+    "rate": 0.6659,
+    "area_ha": 47681.4,
+    "area_weighted_rate": 0.8928,
+    "false_match_baseline": 0.0227
+   },
+   "modis": {
+    "fires": 622,
+    "detected": 231,
+    "rate": 0.3714,
+    "area_ha": 73481.5,
+    "area_weighted_rate": 0.6638,
+    "false_match_baseline": 0.0113
+   }
+  }
+ },
+ "by_season": [
+  {
+   "season": 2001,
+   "fires": 186,
+   "detected": 21,
+   "rate": 0.1129,
+   "area_ha": 6601.0,
+   "area_weighted_rate": 0.2074,
+   "false_match_baseline": 0.0081
+  },
+  {
+   "season": 2002,
+   "fires": 458,
+   "detected": 62,
+   "rate": 0.1354,
+   "area_ha": 62039.0,
+   "area_weighted_rate": 0.3521,
+   "false_match_baseline": 0.012
+  },
+  {
+   "season": 2003,
+   "fires": 395,
+   "detected": 127,
+   "rate": 0.3215,
+   "area_ha": 35845.6,
+   "area_weighted_rate": 0.5033,
+   "false_match_baseline": 0.0139
+  },
+  {
+   "season": 2004,
+   "fires": 419,
+   "detected": 142,
+   "rate": 0.3389,
+   "area_ha": 44279.0,
+   "area_weighted_rate": 0.638,
+   "false_match_baseline": 0.0251
+  },
+  {
+   "season": 2005,
+   "fires": 427,
+   "detected": 149,
+   "rate": 0.3489,
+   "area_ha": 43359.0,
+   "area_weighted_rate": 0.5308,
+   "false_match_baseline": 0.0141
+  },
+  {
+   "season": 2006,
+   "fires": 246,
+   "detected": 77,
+   "rate": 0.313,
+   "area_ha": 13577.0,
+   "area_weighted_rate": 0.3716,
+   "false_match_baseline": 0.0183
+  },
+  {
+   "season": 2007,
+   "fires": 212,
+   "detected": 91,
+   "rate": 0.4292,
+   "area_ha": 37560.0,
+   "area_weighted_rate": 0.6342,
+   "false_match_baseline": 0.0165
+  },
+  {
+   "season": 2008,
+   "fires": 393,
+   "detected": 173,
+   "rate": 0.4402,
+   "area_ha": 34428.0,
+   "area_weighted_rate": 0.6987,
+   "false_match_baseline": 0.0102
+  },
+  {
+   "season": 2009,
+   "fires": 463,
+   "detected": 198,
+   "rate": 0.4276,
+   "area_ha": 55195.0,
+   "area_weighted_rate": 0.7616,
+   "false_match_baseline": 0.0086
+  },
+  {
+   "season": 2010,
+   "fires": 298,
+   "detected": 124,
+   "rate": 0.4161,
+   "area_ha": 54996.0,
+   "area_weighted_rate": 0.7726,
+   "false_match_baseline": 0.0117
+  },
+  {
+   "season": 2011,
+   "fires": 297,
+   "detected": 115,
+   "rate": 0.3872,
+   "area_ha": 41963.0,
+   "area_weighted_rate": 0.8021,
+   "false_match_baseline": 0.0135
+  },
+  {
+   "season": 2012,
+   "fires": 328,
+   "detected": 181,
+   "rate": 0.5518,
+   "area_ha": 67166.0,
+   "area_weighted_rate": 0.9112,
+   "false_match_baseline": 0.0122
+  },
+  {
+   "season": 2013,
+   "fires": 269,
+   "detected": 176,
+   "rate": 0.6543,
+   "area_ha": 11635.0,
+   "area_weighted_rate": 0.7809,
+   "false_match_baseline": 0.0149
+  },
+  {
+   "season": 2014,
+   "fires": 468,
+   "detected": 339,
+   "rate": 0.7244,
+   "area_ha": 97035.0,
+   "area_weighted_rate": 0.9033,
+   "false_match_baseline": 0.0267
+  },
+  {
+   "season": 2015,
+   "fires": 786,
+   "detected": 580,
+   "rate": 0.7379,
+   "area_ha": 120467.0,
+   "area_weighted_rate": 0.9268,
+   "false_match_baseline": 0.0382
+  },
+  {
+   "season": 2016,
+   "fires": 472,
+   "detected": 308,
+   "rate": 0.6525,
+   "area_ha": 30412.0,
+   "area_weighted_rate": 0.8251,
+   "false_match_baseline": 0.0625
+  },
+  {
+   "season": 2017,
+   "fires": 594,
+   "detected": 412,
+   "rate": 0.6936,
+   "area_ha": 564539.0,
+   "area_weighted_rate": 0.9791,
+   "false_match_baseline": 0.0219
+  },
+  {
+   "season": 2018,
+   "fires": 515,
+   "detected": 318,
+   "rate": 0.6175,
+   "area_ha": 32234.5,
+   "area_weighted_rate": 0.8154,
+   "false_match_baseline": 0.0175
+  }
+ ]
+}

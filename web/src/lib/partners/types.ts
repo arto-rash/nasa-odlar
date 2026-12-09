@@ -58,11 +58,16 @@ export type PartnerConfig = {
   shapes: { groups: string; units: string; map?: string; borders?: { path: string; maxzoom: number } };
   /** The partner's own published statistics, compared season by season (server-side file). */
   publicStats?: { label: Text; source: Text };
+  /** The record checked against the partner's own fire records (Validation page). */
+  validation?: import("./validation").Validation;
   connectors: Connector[];
   method: { lead: Text; sections: MethodSection[] };
 };
 
 /** What client components need of a partner (no method text or statistics). */
-export type PartnerView = Pick<PartnerConfig, "id" | "org" | "orgFull" | "logo" | "languages" | "bounds" | "seasonStart" | "groups" | "focus" | "shapes" | "country">;
+export type PartnerView = Pick<PartnerConfig, "id" | "org" | "orgFull" | "logo" | "languages" | "bounds" | "seasonStart" | "groups" | "focus" | "shapes" | "country"> & {
+  /** whether it has a Validation page (the data itself stays on the server) */
+  hasValidation: boolean;
+};
 
 export const pick = (t: Text | undefined, lang: Lang, fallback: Lang = "en"): string => t?.[lang] ?? t?.[fallback] ?? Object.values(t ?? {})[0] ?? "";
