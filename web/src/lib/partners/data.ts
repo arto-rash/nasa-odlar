@@ -81,7 +81,7 @@ export function groupWeekly(p: PartnerConfig, group: Group): Promise<Week[]> {
 
 /** Start loading everything a partner's pages need, without waiting for it (first request after a restart). */
 export function warmPartner(p: PartnerConfig): void {
-  void Promise.all([allGroupsWeekly(p), unitsMeta(p), dataEnd()]).catch(() => {});
+  void Promise.all([allGroupsWeekly(p), unitsMeta(p), dataEnd(), allForecasts(p)]).catch(() => {});
 }
 
 export const allGroupsWeekly = (p: PartnerConfig) => Promise.all(p.groups.map(async (g) => ({ group: g, rows: await groupWeekly(p, g) })));
@@ -241,4 +241,24 @@ export type RiskDetail = {
 
 export function unitRisk(slug: string): Promise<RiskDetail | null> {
   return cached(`risk:${slug}`, () => api<RiskDetail>(`/regions/${slug}/risk`).catch(() => null));
+}
+
+/** One province's forecast: the next 7 days (daily fire danger, risk), the 13-week
+ *  outlook against the usual range, and how the model scored on past years. */
+export type UnitForecast = {
+  as_of: string;
+  days: { date: string; danger: number; tmax: number; rh: number; wind: number; precip: number }[];
+  week: { probability: number; level: RiskLevel; expected7: number; normal7: number | null };
+  outlook: { weeks: number; q10: number; q50: number; q90: number; normal: number; signal: "above" | "below" | "normal" };
+  season: { start: string | null; peak: string | null; end: string | null };
+  reliability: { week_auc: number | null; week_auc_season: number | null; outlook_coverage80: number | null; outlook_coverage80_season: number | null; test_years: number };
+};
+
+export function unitForecast(slug: string): Promise<UnitForecast | null> {
+  return cached(`forecast:${slug}`, () => api<UnitForecast>(`/regions/${slug}/forecast`).catch(() => null));
+}
+
+/** Every unit's forecast (one request each, cached like the rest). */
+export function allForecasts(p: PartnerConfig): Promise<{ slug: string; f: UnitForecast | null }[]> {
+  return Promise.all(p.groups.flatMap((g) => g.units).map(async (u) => ({ slug: u.slug, f: await unitForecast(u.slug) })));
 }

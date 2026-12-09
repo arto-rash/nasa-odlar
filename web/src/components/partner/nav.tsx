@@ -1,6 +1,6 @@
 "use client";
 
-import { Database, Download, FileText, LayoutDashboard, List, LogOut, Map as MapIcon, Menu, Moon, Sun, X } from "lucide-react";
+import { CloudSun, Database, Download, FileText, LayoutDashboard, List, LogOut, Map as MapIcon, Menu, Moon, Sun, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -67,6 +67,7 @@ export function PartnerSidebar({ user, dataEnd }: { user: string; dataEnd: strin
         <div className="space-y-0.5">
           {item("/", t.nav.overview, LayoutDashboard, path === "/")}
           {item("/map", t.nav.map, MapIcon, path === "/map")}
+          {item("/forecast", t.nav.forecast, CloudSun, path === "/forecast")}
           {item("/regions", t.nav.regions, List, path === "/regions" || path.startsWith("/region/"))}
           {item("/download", t.nav.export, Download, path === "/download")}
           {item("/data", t.nav.data, Database, path === "/data")}
