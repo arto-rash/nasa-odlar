@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AlertController;
 use App\Http\Controllers\Api\AnalyticsController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ExportController;
+use App\Http\Controllers\Api\PartnerAlertController;
 use App\Http\Controllers\Api\RegionLocateController;
 use App\Http\Controllers\Api\StatusController;
 use App\Http\Controllers\Api\SubscriptionController;
@@ -48,6 +49,21 @@ Route::prefix('v1')->group(function () {
     Route::post('telegram/webhook/{secret}', [TelegramController::class, 'webhook'])->middleware('throttle:120,1')->name('telegram.webhook');
 
     Route::get('export/{slug}', ExportController::class)->middleware('throttle:export')->name('export');
+
+    // Partner dashboards' alerts: called only by their server (shared token), see PartnerToken.
+    Route::prefix('partners/{partner}')->where(['partner' => '[a-z0-9-]+', 'id' => '[0-9]+'])
+        ->middleware(['partner', 'throttle:120,1'])->controller(PartnerAlertController::class)->group(function () {
+            Route::get('watches', 'watches')->name('partners.watches');
+            Route::post('watches', 'addWatch')->name('partners.watches.store');
+            Route::delete('watches/{id}', 'removeWatch')->name('partners.watches.destroy');
+            Route::get('alerts', 'index')->name('partners.alerts');
+            Route::post('alerts/evaluate', 'evaluate')->name('partners.alerts.evaluate');
+            Route::post('alerts/{id}/approve', 'approve')->name('partners.alerts.approve');
+            Route::post('alerts/{id}/dismiss', 'dismiss')->name('partners.alerts.dismiss');
+            Route::get('recipients', 'recipients')->name('partners.recipients');
+            Route::post('recipients', 'addRecipient')->name('partners.recipients.store');
+            Route::delete('recipients/{id}', 'removeRecipient')->name('partners.recipients.destroy');
+        });
 
     // Auth (Sanctum personal access tokens).
     Route::prefix('auth')->controller(AuthController::class)->group(function () {

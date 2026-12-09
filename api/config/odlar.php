@@ -21,6 +21,13 @@ return [
     // Shared secret the website's server sends with its own data fetches (rate limits).
     'frontend_token' => env('FRONTEND_TOKEN'),
 
+    // Partner dashboards (web/src/lib/partners): their country and public address. Their server
+    // calls the partner alert endpoints with PARTNER_TOKEN (or, if unset, the FRONTEND_TOKEN).
+    'partners' => [
+        'conaf' => ['name' => 'CONAF', 'country' => 'cl', 'url' => env('PARTNER_CONAF_URL', 'https://conaf.odlar.app'), 'locale' => 'es'],
+    ],
+    'partner_token' => env('PARTNER_TOKEN'),
+
     // First FRONTEND_URLS entry: used for links in emails.
     'frontend_url' => rtrim(trim(explode(',', (string) env('FRONTEND_URLS', 'http://localhost:3000'))[0]), '/'),
 

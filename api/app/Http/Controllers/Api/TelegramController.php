@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\PartnerRecipient;
 use App\Models\User;
 use App\Services\TelegramClient;
 use Illuminate\Http\JsonResponse;
@@ -73,6 +74,10 @@ class TelegramController extends Controller
 
     private function start(int $chatId, string $code, string $locale): void
     {
+        // partner dashboards' recipients have codes starting with "p" (see PartnerAlertController)
+        if (str_starts_with($code, 'p') && $this->startPartner($chatId, $code)) {
+            return;
+        }
         $user = User::where('telegram_link_token', $code)->where('telegram_link_expires_at', '>', now())->first();
         if (! $user) {
             $this->telegram->send($chatId, __('odlar.telegram.expired', ['url' => config('odlar.frontend_url')], $locale));
@@ -83,5 +88,26 @@ class TelegramController extends Controller
         User::where('telegram_chat_id', $chatId)->whereKeyNot($user->id)->update(['telegram_chat_id' => null]);
         $user->forceFill(['telegram_chat_id' => $chatId, 'telegram_link_token' => null, 'telegram_link_expires_at' => null])->save();
         $this->telegram->send($chatId, __('odlar.telegram.linked', ['name' => $user->name], $user->preferredLocale()));
+    }
+
+    /** Links a partner recipient's chat (a person or a group); false if the code is not one. */
+    private function startPartner(int $chatId, string $code): bool
+    {
+        $recipient = PartnerRecipient::where('telegram_link_token', $code)->first();
+        if (! $recipient) {
+            return false;
+        }
+        if ($recipient->telegram_link_expires_at === null || $recipient->telegram_link_expires_at->isPast()) {
+            $this->telegram->send($chatId, __('partner.expired', [], $recipient->locale));
+
+            return true;
+        }
+        $recipient->forceFill(['telegram_chat_id' => $chatId, 'telegram_link_token' => null, 'telegram_link_expires_at' => null])->save();
+        $this->telegram->send($chatId, __('partner.linked', [
+            'partner' => config("odlar.partners.{$recipient->partner}.name", $recipient->partner),
+            'name' => $recipient->name,
+        ], $recipient->locale));
+
+        return true;
     }
 }

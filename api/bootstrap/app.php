@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\PartnerToken;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -15,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->throttleApi('api');
+        $middleware->alias(['partner' => PartnerToken::class]);
         // Behind Caddy on the shared VM: trust the proxy for client IPs (rate limits are per IP).
         $middleware->trustProxies(at: '*');
         // API-only: never redirect guests to a login page; the 401 renders as JSON.
