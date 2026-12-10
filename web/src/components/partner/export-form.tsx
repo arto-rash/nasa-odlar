@@ -14,11 +14,12 @@ export function ExportForm({ initialArea, dataEnd, hasStats }: { initialArea: st
   const t = dict.export;
   const [area, setArea] = useState(initialArea);
   const [kind, setKind] = useState<"weekly" | "season" | "hotspots">("season");
-  const [format, setFormat] = useState<"csv-es" | "csv" | "geojson">("csv-es");
+  const [format, setFormat] = useState<"csv-es" | "csv" | "geojson" | "shp" | "kml">("csv-es");
   const end = new Date(`${dataEnd}T00:00:00Z`);
   const [to, setTo] = useState(iso(end));
   const [from, setFrom] = useState(iso(new Date(end.getTime() - 30 * 86400_000)));
-  const fmt = kind !== "hotspots" && format === "geojson" ? "csv-es" : format;
+  const gis = (f: string) => f === "geojson" || f === "shp" || f === "kml";
+  const fmt = kind !== "hotspots" && gis(format) ? "csv-es" : format;
   const days = (Date.parse(to) - Date.parse(from)) / 86400_000;
   const badRange = kind === "hotspots" && (!(days >= 0) || days > 92);
   const href = `/export?area=${area}&kind=${kind}&format=${fmt}${kind === "hotspots" ? `&from=${from}&to=${to}` : ""}`;
@@ -70,12 +71,12 @@ export function ExportForm({ initialArea, dataEnd, hasStats }: { initialArea: st
         <fieldset>
           <legend className="text-[13.5px] text-dim">{t.format}</legend>
           <div className="mt-1.5 grid gap-2">
-            {(["csv-es", "csv", "geojson"] as const).map((f) => {
-              const disabled = f === "geojson" && kind !== "hotspots";
+            {(["csv-es", "csv", "shp", "kml", "geojson"] as const).map((f) => {
+              const disabled = gis(f) && kind !== "hotspots";
               return (
                 <label key={f} className={cn(choice(fmt === f), disabled && "pointer-events-none opacity-40")}>
                   <input type="radio" name="format" className="mt-1 accent-[var(--ember-500)]" disabled={disabled} checked={fmt === f} onChange={() => setFormat(f)} />
-                  <span>{f === "csv-es" ? t.csvEs : f === "csv" ? t.csv : t.geojson}</span>
+                  <span>{t[f === "csv-es" ? "csvEs" : f]}</span>
                 </label>
               );
             })}

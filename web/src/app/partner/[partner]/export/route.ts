@@ -7,6 +7,7 @@ import { seasonLabel, seasonOf } from "@/lib/partners/season";
 import { currentUser, getLang } from "@/lib/partners/server";
 import { pick, type PartnerConfig } from "@/lib/partners/types";
 import { api } from "@/lib/upstream";
+import { kml, shapefileZip, type Field } from "@/lib/partners/geo-files";
 
 export const dynamic = "force-dynamic";
 
@@ -51,10 +52,11 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ part
   const area = resolveArea(p, q.get("area") ?? "");
   const kind = q.get("kind") ?? "weekly";
   const format = q.get("format") ?? "csv-es";
-  if (!area || !["weekly", "season", "hotspots"].includes(kind) || !["csv-es", "csv", "geojson"].includes(format)) {
-    return Response.json({ message: "area, kind (weekly|season|hotspots) and format (csv-es|csv|geojson)" }, { status: 422 });
+  if (!area || !["weekly", "season", "hotspots"].includes(kind) || !["csv-es", "csv", "geojson", "kml", "shp"].includes(format)) {
+    return Response.json({ message: "area, kind (weekly|season|hotspots) and format (csv-es|csv|geojson|kml|shp)" }, { status: 422 });
   }
-  if (format === "geojson" && kind !== "hotspots") return Response.json({ message: "geojson is only for hotspots" }, { status: 422 });
+  const gis = format === "geojson" || format === "kml" || format === "shp";
+  if (gis && kind !== "hotspots") return Response.json({ message: "geojson, kml and shp are only for hotspots" }, { status: 422 });
   const excel = format === "csv-es";
   const start = p.seasonStart;
   const end = (await dataEnd().catch(() => null)) ?? new Date().toISOString().slice(0, 10);
@@ -109,20 +111,25 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ part
   const units = allUnits(p);
   const slugs = area.rows.flatMap((r) => r.slugs);
   const parts = await Promise.all(
-    slugs.map(async (slug) => ({ slug, d: await api<Pts>("/hotspots", { search: `?start=${from}&end=${to}&region=${slug}&limit=50000` }) })),
+    slugs.map(async (slug) => ({ slug, d: await api<Pts>("/hotspots", { search: `?start=${from}&end=${to}&region=${slug}&limit=50000&detail=1` }) })),
   );
   const pts = parts
     .flatMap(({ slug, d }) => {
       const ix = (c: string) => d.columns.indexOf(c);
       const u = units.find((x) => x.slug === slug)!;
       const g = groupById(p, u.group)!;
+      const it = ix("time");
+      const ic = ix("confidence");
       return d.points.map((x) => ({
         date: String(x[ix("date")]), lat: Number(x[ix("lat")]), lon: Number(x[ix("lon")]),
+        // overpass time in UTC as HH:MM, and FIRMS confidence 0-100 (VIIRS low/nominal/high mapped to 30/60/90)
+        time: it >= 0 ? `${String(x[it]).slice(0, 2)}:${String(x[it]).slice(2, 4)}` : null,
+        conf: ic >= 0 ? Number(x[ic]) : null,
         sensor: x[ix("sensor")] === "V" ? "VIIRS" : "MODIS", sat: String(x[ix("satellite")]), frp: Number(x[ix("frp")]),
         unit: u.name, group: g.code ?? groupName(g, true),
       }));
     })
-    .sort((a, b) => a.date.localeCompare(b.date));
+    .sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? "").localeCompare(b.time ?? ""));
   const truncated = parts.some((x) => x.d.truncated);
 
   if (format === "geojson") {
@@ -133,20 +140,49 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ part
         type: "Feature",
         geometry: { type: "Point", coordinates: [x.lon, x.lat] },
         properties: es
-          ? { fecha: x.date, sensor: x.sensor, satelite: x.sat, frp_mw: x.frp, unidad: x.unit, region: x.group }
-          : { date: x.date, sensor: x.sensor, satellite: x.sat, frp_mw: x.frp, unit: x.unit, region: x.group },
+          ? { fecha: x.date, hora_utc: x.time, sensor: x.sensor, satelite: x.sat, frp_mw: x.frp, confianza: x.conf, unidad: x.unit, region: x.group }
+          : { date: x.date, time_utc: x.time, sensor: x.sensor, satellite: x.sat, frp_mw: x.frp, confidence: x.conf, unit: x.unit, region: x.group },
       })),
     };
     return new Response(JSON.stringify(fc), {
       headers: { "Content-Type": "application/geo+json", "Content-Disposition": `attachment; filename="${fname}_${from}_${to}.geojson"`, "Cache-Control": "private, no-store" },
     });
   }
-  const header = es ? ["fecha", "lat", "lon", "sensor", "satelite", "frp_mw", "unidad", "region"] : ["date", "lat", "lon", "sensor", "satellite", "frp_mw", "unit", "region"];
   const hnote =
-    (es ? "Focos de calor individuales, sin corregir, de NASA FIRMS. " : "Individual raw fire detections from NASA FIRMS. ") +
+    (es
+      ? "Focos de calor individuales, sin corregir, de NASA FIRMS. Hora del paso del satélite en UTC (Chile continental: UTC-3 en verano, UTC-4 en invierno). frp_mw = potencia radiativa del fuego (intensidad). confianza 0-100 según FIRMS (VIIRS bajo/nominal/alto = 30/60/90). "
+      : "Individual raw fire detections from NASA FIRMS. Satellite overpass time in UTC (mainland Chile: UTC-3 in summer, UTC-4 in winter). frp_mw = fire radiative power (intensity). confidence 0-100 from FIRMS (VIIRS low/nominal/high = 30/60/90). ") +
     (truncated ? (es ? "AVISO: recortado a 50.000 por unidad. " : "WARNING: cut at 50,000 per unit. ") : "") +
     "https://odlar.app";
-  return new Response(csv(header, pts.map((x) => [x.date, x.lat, x.lon, x.sensor, x.sat, x.frp, x.unit, x.group]), hnote, excel), {
+  const cells = (x: (typeof pts)[number]): Cell[] => [x.date, x.time, x.lat, x.lon, x.sensor, x.sat, x.frp, x.conf, x.unit, x.group];
+  const names = es
+    ? ["fecha", "hora_utc", "lat", "lon", "sensor", "satelite", "frp_mw", "confianza", "unidad", "region"]
+    : ["date", "time_utc", "lat", "lon", "sensor", "satellite", "frp_mw", "confidence", "unit", "region"];
+  const file = `${fname}_${from}_${to}`;
+  if (format === "shp") {
+    const sizes: Omit<Field, "name">[] = [
+      { type: "C", size: 10 }, { type: "C", size: 5 }, { type: "N", size: 10, decimals: 5 }, { type: "N", size: 11, decimals: 5 },
+      { type: "C", size: 5 }, { type: "C", size: 10 }, { type: "N", size: 9, decimals: 1 }, { type: "N", size: 3 },
+      { type: "C", size: 60 }, { type: "C", size: 40 },
+    ];
+    const fields = names.map((name, i) => ({ name, ...sizes[i] }));
+    const body = shapefileZip(file, fields, pts.map((x) => ({ lon: x.lon, lat: x.lat, values: cells(x) })));
+    return new Response(new Uint8Array(body), {
+      headers: { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${file}_shp.zip"`, "Cache-Control": "private, no-store" },
+    });
+  }
+  if (format === "kml") {
+    const body = kml(
+      `ODLAR · ${area.rows.map((r) => r.name).join(", ")} · ${from} – ${to}`,
+      hnote,
+      names,
+      pts.map((x) => ({ lon: x.lon, lat: x.lat, values: cells(x), title: `${x.date} ${x.time ?? ""} UTC · ${x.frp} MW`, when: x.time ? `${x.date}T${x.time}:00Z` : x.date })),
+    );
+    return new Response(body, {
+      headers: { "Content-Type": "application/vnd.google-earth.kml+xml; charset=utf-8", "Content-Disposition": `attachment; filename="${file}.kml"`, "Cache-Control": "private, no-store" },
+    });
+  }
+  return new Response(csv(names, pts.map(cells), hnote, excel), {
     headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${fname}_${from}_${to}.csv"`, "Cache-Control": "private, no-store" },
   });
 }

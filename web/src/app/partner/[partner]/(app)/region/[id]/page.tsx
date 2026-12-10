@@ -7,7 +7,7 @@ import { CalendarPanel, type WeekRow } from "@/components/partner/calendar-panel
 import { CausesCard } from "@/components/partner/causes-card";
 import { causesFor } from "@/lib/partners/causes";
 import { Card, Delta, RiskBadge, Stat } from "@/components/partner/ui";
-import { groupRisk, groupWeekly, seasonCalendar, seasonCurves, seasonToDate, seasonTotals, unitRisk, unitsMeta, unitWeekly } from "@/lib/partners/data";
+import { dataEnd, groupRisk, groupWeekly, seasonCalendar, seasonCurves, seasonToDate, seasonTotals, unitRisk, unitsMeta, unitWeekly } from "@/lib/partners/data";
 import { fmt, fmtDate, fmtFixed } from "@/lib/partners/i18n";
 import { agreement, partnerSeason } from "@/lib/partners/public-stats";
 import { getPartner, groupById, groupName, unitBySlug } from "@/lib/partners/registry";
@@ -69,6 +69,10 @@ export default async function PartnerRegion({ params }: { params: Params }) {
   const agree = group && p.publicStats ? agreement(p.id, group.id, complete) : null;
   const area = group ? group.id : unit!.unit.slug;
   const exportHref = (kind: string) => `/export?area=${area}&kind=${kind}&format=csv-es`;
+  // the last 90 days of individual detections, as GIS files (the API allows 92 days at most)
+  const last = (await dataEnd().catch(() => null)) ?? new Date().toISOString().slice(0, 10);
+  const first = new Date(Date.parse(`${last}T00:00:00Z`) - 89 * 86400_000).toISOString().slice(0, 10);
+  const pointsHref = (format: string) => `/export?area=${area}&kind=hotspots&format=${format}&from=${first}&to=${last}`;
   const code = (g: typeof parent) => (g.code ? `${t.overview.region} ${g.code}` : t.overview.region);
 
   return (
@@ -104,6 +108,12 @@ export default async function PartnerRegion({ params }: { params: Params }) {
           <a href={exportHref("season")} className="inline-flex items-center gap-1.5 text-dim hover:text-text">
             <Download className="size-4" /> {t.export.season.split(" (")[0]} (CSV)
           </a>
+          <span className="inline-flex items-center gap-1.5 text-dim">
+            <Download className="size-4" /> {t.export.recent}:
+            <a href={pointsHref("shp")} className="underline decoration-line-strong underline-offset-4 hover:text-text">SHP</a>
+            <a href={pointsHref("kml")} className="underline decoration-line-strong underline-offset-4 hover:text-text">KML</a>
+            <a href={pointsHref("csv-es")} className="underline decoration-line-strong underline-offset-4 hover:text-text">CSV</a>
+          </span>
           <Link href={`/download?area=${area}`} className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong px-3 py-1.5 text-text hover:bg-panel-hover">
             <Download className="size-4" /> {t.nav.export}
           </Link>

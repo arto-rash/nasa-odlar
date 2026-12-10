@@ -11,7 +11,7 @@ export const LANG_COOKIE = "partner-lang";
 
 const es = {
   pilot: "Piloto",
-  nav: { overview: "Resumen", map: "Mapa", forecast: "Pronóstico", alerts: "Alertas", validation: "Validación", regions: "{Groups}", export: "Exportar", data: "Sus datos", method: "Metodología" },
+  nav: { overview: "Resumen", map: "Mapa", forecast: "Pronóstico", alerts: "Alertas", validation: "Validación", compare: "Comparar", regions: "{Groups}", export: "Exportar", data: "Sus datos", method: "Metodología" },
   logout: "Cerrar sesión",
   login: {
     title: "Acceso {org}",
@@ -199,6 +199,15 @@ const es = {
     cardText: "ODLAR detectó el {pct} % de la superficie quemada en incendios de {org} (2012–2018) y el {big} % de los incendios de más de 1.000 ha.",
     cardLink: "Ver la validación",
   },
+  compare: {
+    title: "Comparar {groups}",
+    lead: "Dos {groups} lado a lado, con las mismas cifras de sus páginas: temporada a la fecha, riesgo, historia y los registros de {org}.",
+    agreementSub: "Concordancia de rangos con la superficie de {org}: 1 = mismo orden de temporadas",
+    topCause: "Causa con más superficie afectada",
+    seasons: "Últimas diez temporadas",
+    seasonsLead: "Focos de calor corregidos de ODLAR y superficie afectada según {org}, por temporada completa.",
+    note: "Focos de calor y hectáreas miden cosas distintas: lo comparable es qué temporadas fueron peores, no las cifras entre sí.",
+  },
   causes: {
     title: "Causas de los incendios, según {org}",
     lead: "Registros oficiales de {org}: número de incendios y superficie afectada según su causa. Los satélites no ven la causa; estas cifras son de {org}, no de ODLAR.",
@@ -294,6 +303,9 @@ const es = {
     csvEs: "CSV para Excel en español (; y coma decimal)",
     csv: "CSV estándar (, y punto decimal)",
     geojson: "GeoJSON (solo focos individuales)",
+    shp: "Shapefile en ZIP, para QGIS o ArcGIS (solo focos individuales)",
+    kml: "KML para Google Earth (solo focos individuales)",
+    recent: "Focos, últimos 90 días",
     from: "Desde",
     to: "Hasta",
     hotspotsLimit: "Focos individuales: máximo 92 días por descarga.",
@@ -301,7 +313,7 @@ const es = {
     colsWeekly: "semana (lunes), temporada, region, area, focos_corregidos, rango_min, rango_max, focos_modis, focos_viirs, focos_brutos, metodo",
     colsSeason: "temporada, region, area, focos_corregidos, rango_min, rango_max, focos_modis, focos_viirs, focos_brutos, semanas",
     colsSeasonStats: ", incendios y superficie de {org} ({groups})",
-    colsHotspots: "fecha, lat, lon, sensor, satelite, frp_mw, unidad, region",
+    colsHotspots: "fecha, hora_utc, lat, lon, sensor, satelite, frp_mw (intensidad), confianza, unidad, region",
   },
   data: {
     title: "Sus datos",
@@ -354,7 +366,7 @@ export type Dict = typeof es;
 
 const en: Dict = {
   pilot: "Pilot",
-  nav: { overview: "Overview", map: "Map", forecast: "Forecast", alerts: "Alerts", validation: "Validation", regions: "{Groups}", export: "Export", data: "Your data", method: "Method" },
+  nav: { overview: "Overview", map: "Map", forecast: "Forecast", alerts: "Alerts", validation: "Validation", compare: "Compare", regions: "{Groups}", export: "Export", data: "Your data", method: "Method" },
   logout: "Sign out",
   login: {
     title: "{org} access",
@@ -542,6 +554,15 @@ const en: Dict = {
     cardText: "ODLAR detected {pct} % of the area burned in {org} fires (2012–2018) and {big} % of fires over 1,000 ha.",
     cardLink: "See the validation",
   },
+  compare: {
+    title: "Compare {groups}",
+    lead: "Two {groups} side by side, with the same figures as their own pages: season to date, risk, history and {org}'s records.",
+    agreementSub: "Rank agreement with {org}'s area burned: 1 = same order of seasons",
+    topCause: "Cause with the most area burned",
+    seasons: "Last ten seasons",
+    seasonsLead: "ODLAR's corrected fire detections and {org}'s area burned, per complete season.",
+    note: "Detections and hectares measure different things: what compares is which seasons were worse, not the figures themselves.",
+  },
   causes: {
     title: "Fire causes, according to {org}",
     lead: "{org}'s official records: number of fires and area burned by cause. Satellites can't see a fire's cause; these figures are {org}'s, not ODLAR's.",
@@ -637,6 +658,9 @@ const en: Dict = {
     csvEs: "CSV for Spanish Excel (; and decimal comma)",
     csv: "Standard CSV (, and decimal point)",
     geojson: "GeoJSON (individual detections only)",
+    shp: "Zipped shapefile, for QGIS or ArcGIS (individual detections only)",
+    kml: "KML for Google Earth (individual detections only)",
+    recent: "Detections, last 90 days",
     from: "From",
     to: "To",
     hotspotsLimit: "Individual detections: at most 92 days per download.",
@@ -644,7 +668,7 @@ const en: Dict = {
     colsWeekly: "week (Monday), season, region, area, corrected, range_min, range_max, modis, viirs, raw, method",
     colsSeason: "season, region, area, corrected, range_min, range_max, modis, viirs, raw, weeks",
     colsSeasonStats: ", {org} fires and area ({groups})",
-    colsHotspots: "date, lat, lon, sensor, satellite, frp_mw, unit, region",
+    colsHotspots: "date, time_utc, lat, lon, sensor, satellite, frp_mw (intensity), confidence, unit, region",
   },
   data: {
     title: "Your data",
