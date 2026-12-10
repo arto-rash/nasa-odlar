@@ -89,9 +89,9 @@ export function PartnerExplore({ timeline, initialWeek }: { timeline: TimelinePo
       alive = false;
     };
   }, [partner.shapes.units, partner.shapes.map, partner.country, partner.groups]);
-  // below the top bar (phones) and the 28px demo notice
+  // below the top bar (phones)
   return (
-    <div className="fixed inset-x-0 bottom-0 top-[89px] z-0 lg:left-[264px] lg:top-7">
+    <div className="fixed inset-x-0 bottom-0 top-[61px] z-0 lg:left-[264px] lg:top-0">
       <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
         <QueryClientProvider client={client}>
           <Tooltip.Provider delayDuration={120} skipDelayDuration={300}>

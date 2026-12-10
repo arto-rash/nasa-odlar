@@ -136,6 +136,10 @@ export function zip(files: [string, Buffer][]): Buffer {
   const locals: Buffer[] = [];
   const centrals: Buffer[] = [];
   let offset = 0;
+  // MS-DOS date and time of now (UTC): left at zero, unzip tools show the files as from 1979/1980
+  const d = new Date();
+  const dosTime = (d.getUTCHours() << 11) | (d.getUTCMinutes() << 5) | (d.getUTCSeconds() >> 1);
+  const dosDate = ((d.getUTCFullYear() - 1980) << 9) | ((d.getUTCMonth() + 1) << 5) | d.getUTCDate();
   for (const [name, data] of files) {
     const nm = Buffer.from(name, "utf8");
     const body = deflateRawSync(data);
@@ -145,6 +149,8 @@ export function zip(files: [string, Buffer][]): Buffer {
     lh.writeUInt16LE(20, 4);
     lh.writeUInt16LE(0x0800, 6); // UTF-8 names
     lh.writeUInt16LE(8, 8); // deflate
+    lh.writeUInt16LE(dosTime, 10);
+    lh.writeUInt16LE(dosDate, 12);
     lh.writeUInt32LE(crc, 14);
     lh.writeUInt32LE(body.length, 18);
     lh.writeUInt32LE(data.length, 22);
@@ -155,6 +161,8 @@ export function zip(files: [string, Buffer][]): Buffer {
     ch.writeUInt16LE(20, 6);
     ch.writeUInt16LE(0x0800, 8);
     ch.writeUInt16LE(8, 10);
+    ch.writeUInt16LE(dosTime, 12);
+    ch.writeUInt16LE(dosDate, 14);
     ch.writeUInt32LE(crc, 16);
     ch.writeUInt32LE(body.length, 20);
     ch.writeUInt32LE(data.length, 24);
