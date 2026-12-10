@@ -1,13 +1,12 @@
-import type { Metadata } from "next";
 import { ForecastTable, type ForecastRow } from "@/components/partner/forecast-table";
 import { Card } from "@/components/partner/ui";
 import { allForecasts } from "@/lib/partners/data";
 import { fmtDate } from "@/lib/partners/i18n";
 import { groupName } from "@/lib/partners/registry";
-import { getT, partnerOf } from "@/lib/partners/server";
+import { getT, partnerOf, navMetadata } from "@/lib/partners/server";
 import { pick } from "@/lib/partners/types";
 
-export const metadata: Metadata = { title: "Pronóstico" };
+export const generateMetadata = navMetadata("forecast");
 export const dynamic = "force-dynamic";
 
 const median = (v: (number | null | undefined)[]) => {

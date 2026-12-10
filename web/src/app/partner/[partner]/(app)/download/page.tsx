@@ -1,11 +1,10 @@
-import type { Metadata } from "next";
 import { ExportForm } from "@/components/partner/export-form";
 import { Card } from "@/components/partner/ui";
 import { dataEnd } from "@/lib/partners/data";
 import { groupById, unitBySlug } from "@/lib/partners/registry";
-import { getT, partnerOf } from "@/lib/partners/server";
+import { getT, partnerOf, navMetadata } from "@/lib/partners/server";
 
-export const metadata: Metadata = { title: "Export" };
+export const generateMetadata = navMetadata("export");
 export const dynamic = "force-dynamic";
 
 export default async function PartnerDownload({ params, searchParams }: { params: Promise<{ partner: string }>; searchParams: Promise<{ area?: string }> }) {

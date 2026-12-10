@@ -1,9 +1,8 @@
-import type { Metadata } from "next";
 import { AlertsBoard } from "@/components/partner/alerts-board";
 import { alertsConfigured, partnerAlertsApi, type PartnerAlert, type Recipient, type Watch } from "@/lib/partners/alerts";
-import { getT, partnerOf } from "@/lib/partners/server";
+import { getT, partnerOf, navMetadata } from "@/lib/partners/server";
 
-export const metadata: Metadata = { title: "Alertas" };
+export const generateMetadata = navMetadata("alerts");
 export const dynamic = "force-dynamic";
 
 /** Internal alerts: proposals to review, the history, watched areas and recipients. */

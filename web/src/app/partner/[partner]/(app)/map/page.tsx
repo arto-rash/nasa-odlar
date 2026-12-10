@@ -1,10 +1,9 @@
-import type { Metadata } from "next";
 import { PartnerExplore } from "@/components/partner/explore-map";
 import { unitWeekly } from "@/lib/partners/data";
-import { partnerOf } from "@/lib/partners/server";
+import { partnerOf, navMetadata } from "@/lib/partners/server";
 import type { TimelinePoint } from "@/lib/types";
 
-export const metadata: Metadata = { title: "Mapa" };
+export const generateMetadata = navMetadata("map");
 export const dynamic = "force-dynamic";
 
 export default async function PartnerMap({ params, searchParams }: { params: Promise<{ partner: string }>; searchParams: Promise<{ w?: string }> }) {

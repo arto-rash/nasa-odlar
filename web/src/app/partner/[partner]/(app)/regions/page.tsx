@@ -1,11 +1,10 @@
-import type { Metadata } from "next";
 import { RegionsTable, type RegionRow } from "@/components/partner/regions-table";
 import { allGroupsWeekly, groupRisk, seasonToDate, unitsMeta } from "@/lib/partners/data";
 import { groupName } from "@/lib/partners/registry";
-import { getT, partnerOf } from "@/lib/partners/server";
+import { getT, partnerOf, navMetadata } from "@/lib/partners/server";
 import { pick } from "@/lib/partners/types";
 
-export const metadata: Metadata = { title: "Regiones" };
+export const generateMetadata = navMetadata("regions");
 export const dynamic = "force-dynamic";
 
 const ROMAN: Record<string, number> = { I: 1, V: 5, X: 10, L: 50, C: 100 };

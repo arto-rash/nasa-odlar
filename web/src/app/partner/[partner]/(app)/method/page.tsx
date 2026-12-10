@@ -1,9 +1,8 @@
-import type { Metadata } from "next";
 import { Card } from "@/components/partner/ui";
-import { getT, partnerOf } from "@/lib/partners/server";
+import { getT, partnerOf, navMetadata } from "@/lib/partners/server";
 import { pick } from "@/lib/partners/types";
 
-export const metadata: Metadata = { title: "Method" };
+export const generateMetadata = navMetadata("method");
 
 export default async function PartnerMethod({ params }: { params: Promise<{ partner: string }> }) {
   const p = await partnerOf(params);

@@ -1,14 +1,13 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Card, Stat } from "@/components/partner/ui";
 import { cn } from "@/lib/cn";
 import { fmt } from "@/lib/partners/i18n";
 import { groupById, groupName } from "@/lib/partners/registry";
-import { getT, partnerOf } from "@/lib/partners/server";
+import { getT, partnerOf, navMetadata } from "@/lib/partners/server";
 import type { Rate } from "@/lib/partners/validation";
 
-export const metadata: Metadata = { title: "Validación" };
+export const generateMetadata = navMetadata("validation");
 
 const pct = (v: number) => Math.round(v * 100);
 

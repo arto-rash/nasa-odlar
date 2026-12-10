@@ -1,5 +1,4 @@
 import { Database, FileSpreadsheet, Map as MapIcon, Plug } from "lucide-react";
-import type { Metadata } from "next";
 import { PublicCompare, type RegionCompare } from "@/components/partner/public-compare";
 import { Card } from "@/components/partner/ui";
 import { UploadCompare } from "@/components/partner/upload-compare";
@@ -7,10 +6,10 @@ import { allGroupsWeekly, seasonTotals } from "@/lib/partners/data";
 import { agreement, partnerSeason } from "@/lib/partners/public-stats";
 import { groupName } from "@/lib/partners/registry";
 import { seasonOf } from "@/lib/partners/season";
-import { getT, partnerOf } from "@/lib/partners/server";
+import { getT, partnerOf, navMetadata } from "@/lib/partners/server";
 import { pick } from "@/lib/partners/types";
 
-export const metadata: Metadata = { title: "Data" };
+export const generateMetadata = navMetadata("data");
 export const dynamic = "force-dynamic";
 
 const ICONS = [Database, MapIcon, FileSpreadsheet, Plug];

@@ -1,7 +1,8 @@
 import "server-only";
+import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
-import { dictFor, isLang, LANG_COOKIE } from "./i18n";
+import { type Dict, dictFor, isLang, LANG_COOKIE } from "./i18n";
 import { getPartner } from "./registry";
 import { readSession, SESSION_COOKIE } from "./session";
 import type { Lang, PartnerConfig, PartnerView } from "./types";
@@ -22,6 +23,14 @@ export async function getT(p: PartnerConfig) {
   const lang = await getLang(p);
   return { lang, t: dictFor(lang, p) };
 }
+
+/** A page's browser-tab title, in the language the visitor chose (its sidebar name). */
+export const navMetadata =
+  (key: keyof Dict["nav"]) =>
+  async ({ params }: { params: Promise<{ partner: string }> }): Promise<Metadata> => {
+    const { t } = await getT(await partnerOf(params));
+    return { title: t.nav[key] };
+  };
 
 export async function currentUser(p: PartnerConfig): Promise<string | null> {
   return readSession(p.id, (await cookies()).get(SESSION_COOKIE)?.value);
