@@ -177,10 +177,10 @@ export default async function PartnerCompare({ params, searchParams }: { params:
         <div className="-mx-4 overflow-x-auto sm:-mx-5">
           <table className="w-full text-[13.5px]" style={{ minWidth: 140 + both.length * (p.publicStats ? 220 : 120) }}>
             <thead>
-              <tr className="border-b border-line text-left text-[12px] text-faint">
+              <tr className="text-left text-[12px] text-faint">
                 <th className="px-4 py-2 font-normal sm:px-5">{t.region.season}</th>
                 {both.map((x) => (
-                  <th key={x.g.id} colSpan={p.publicStats ? 2 : 1} className="px-2 py-2 text-right font-normal">
+                  <th key={x.g.id} colSpan={p.publicStats ? 2 : 1} className="border-l border-line/60 px-2 pb-1.5 pt-2 text-center text-[14px] font-semibold text-text">
                     {groupName(x.g)}
                   </th>
                 ))}
@@ -224,7 +224,7 @@ export default async function PartnerCompare({ params, searchParams }: { params:
 function Cols({ odlar, partner }: { odlar: string; partner: string | null }) {
   return (
     <>
-      <th className="px-2 pb-2 text-right font-normal">{odlar}</th>
+      <th className="border-l border-line/60 px-2 pb-2 text-right font-normal">{odlar}</th>
       {partner && <th className="px-2 pb-2 text-right font-normal">{partner}</th>}
     </>
   );
@@ -233,7 +233,7 @@ function Cols({ odlar, partner }: { odlar: string; partner: string | null }) {
 function SeasonCells({ odlar, ha, lang }: { odlar: number | undefined; ha: number | null | undefined; lang: Parameters<typeof fmt>[1] }) {
   return (
     <>
-      <td className="px-2 py-2 text-right tabular">{fmt(odlar, lang)}</td>
+      <td className="border-l border-line/60 px-2 py-2 text-right tabular">{fmt(odlar, lang)}</td>
       {ha !== undefined && <td className="px-2 py-2 text-right tabular text-dim">{ha == null ? "–" : fmt(ha, lang)}</td>}
     </>
   );
