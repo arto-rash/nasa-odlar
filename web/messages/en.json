@@ -262,6 +262,8 @@
     "flares": "Removed heat sources",
     "flaresNote": "{count, number} spots worldwide that are hot almost all year (gas flares, refineries, burning gas vents such as Yanardag). They are not vegetation fires, so their detections never enter the record.",
     "flaresLoading": "Loading…",
+    "mapLoading": "Loading map…",
+    "noHotspots": "No fire detections this week in this view.",
     "basemap": "Base map",
     "basemapMap": "Map",
     "basemapSatellite": "Satellite",

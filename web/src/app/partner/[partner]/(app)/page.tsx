@@ -131,6 +131,7 @@ export default async function PartnerOverview({ params }: { params: Promise<{ pa
                 .replace("{pct}", String(Math.round(p.validation.viirs.area_weighted_rate * 100)))
                 .replace("{big}", String(Math.round((p.validation.viirs_by_size.find((x) => x.size === ">1000 ha")?.rate ?? 0) * 100)))}
             </span>
+            <span className="mt-0.5 block text-[12px] text-faint">{t.validation.cardDef}</span>
           </span>
           <span className="inline-flex items-center gap-1.5 text-[13.5px] text-[var(--accent-text)] group-hover:underline">
             {t.validation.cardLink} <ArrowRight className="size-3.5" />

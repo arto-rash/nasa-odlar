@@ -51,6 +51,8 @@
     "flares": "Fuentes de calor excluidas",
     "flaresNote": "{count, number} puntos en el mundo que están calientes casi todo el año (antorchas de gas, refinerías, fundiciones). No son incendios de vegetación, por eso sus focos nunca entran al registro.",
     "flaresLoading": "Cargando…",
+    "mapLoading": "Cargando mapa…",
+    "noHotspots": "Sin focos de calor esta semana en esta vista.",
     "basemap": "Mapa base",
     "basemapMap": "Mapa",
     "basemapSatellite": "Satélite",

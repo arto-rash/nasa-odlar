@@ -62,6 +62,8 @@ export function ExploreClient({
   const paperDots = scope?.light && uiTheme === "light" ? scope.light : undefined;
   const [index, setIndex] = useState(() => Math.max(0, timeline.findIndex((p) => p.week === initialWeek)));
   const [playing, setPlaying] = useState(false);
+  // partner maps only: a loading note until the first frame is drawn (odlar.app is unchanged)
+  const [mapReady, setMapReady] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [layers, setLayers] = useState({ hotspots: true, density: false, regions: "outline" as RegionMode | "off", flares: false,
     imagery: (initialSatellite ? "satellite" : "map") as "map" | "satellite", nasaDay: true });
@@ -287,12 +289,20 @@ export function ExploreClient({
 
   return (
     <div className={scope ? "absolute inset-0 bg-bg" : "fixed inset-0 bg-bg"}>
+      {scope && (!mapReady || (isFetching && points.length === 0) || (mapReady && !isFetching && !isFuture && layers.hotspots && data && shown === 0)) && (
+        <div className="pointer-events-none absolute inset-x-0 top-1/2 z-20 flex -translate-y-1/2 justify-center">
+          <span className="rounded-full border border-line bg-panel/95 px-4 py-2 text-[13px] text-dim shadow-sm backdrop-blur">
+            {!mapReady || isFetching ? t("mapLoading") : t("noHotspots")}
+          </span>
+        </div>
+      )}
       <BaseMap
         className={scope ? "absolute inset-0 [&_.maplibregl-ctrl-top-right]:!top-3 [&_.maplibregl-ctrl-top-right]:!right-3" : "absolute inset-0 [&_.maplibregl-ctrl-top-right]:!top-[84px] [&_.maplibregl-ctrl-top-right]:!right-2 sm:[&_.maplibregl-ctrl-top-right]:!right-3"}
         controlsPosition="top-right"
         options={scope ? { doubleClickZoom: false, bounds: scope.bounds, fitBoundsOptions: { padding: 40 } } : { doubleClickZoom: false }}
         onReady={(m) => {
           mapRef.current = m;
+          if (scope) m.once("idle", () => setMapReady(true));
         }}
       >
         <MapViewWatcher onChange={setView} />
