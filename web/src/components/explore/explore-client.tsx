@@ -388,7 +388,9 @@ export function ExploreClient({
               ? "top-[58px] max-h-[calc(100%-200px)] sm:top-[62px]"
               : "top-3 max-h-[calc(100%-150px)] sm:top-4"
             : "top-20 max-h-[calc(100dvh-210px)] sm:top-24",
-          panelOpen ? "w-[min(300px,calc(100vw-24px))] p-4" : "w-auto px-3 py-2.5",
+          // partner maps: same width and padding open or closed (it lines up with the search box,
+          // and closing only animates the height instead of rewrapping the content mid-way)
+          scope ? "w-[min(300px,calc(100vw-24px))] px-4 py-3" : panelOpen ? "w-[min(300px,calc(100vw-24px))] p-4" : "w-auto px-3 py-2.5",
         )}
       >
         <button
