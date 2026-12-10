@@ -6,7 +6,7 @@ import { fmtFixed } from "@/lib/partners/i18n";
 import { seasonLabel } from "@/lib/partners/season";
 import { usePartner } from "./context";
 import { SeasonBars, type SeasonBar } from "./charts";
-import { Select } from "./select";
+import { Combobox } from "./combobox";
 
 export type RegionCompare = {
   id: string;
@@ -37,19 +37,17 @@ export function PublicCompare({ data, initial }: { data: RegionCompare[]; initia
   return (
     <div className="grid gap-6 lg:grid-cols-12">
       <div className="lg:col-span-8">
-        <label className="mb-4 flex items-center gap-3 text-[13px] text-faint">
+        <div className="mb-4 flex items-center gap-3 text-[13px] text-faint">
           {t.overview.region}
-          <Select
+          <Combobox
             value={r.id}
-            onChange={(e) => setId(e.target.value)}
-          >
-            {data.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.code} · {d.name}
-              </option>
-            ))}
-          </Select>
-        </label>
+            onChange={setId}
+            options={data.map((d) => ({ value: d.id, label: d.code ? `${d.code} · ${d.name}` : d.name }))}
+            searchPlaceholder={t.regions.search}
+            none={t.regions.none}
+            className="w-[260px]"
+          />
+        </div>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <p className="text-[15px] font-semibold">
             {r.code ? `${r.code} · ` : ""}{r.name}

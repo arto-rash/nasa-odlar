@@ -204,8 +204,10 @@ const es = {
   },
   compare: {
     title: "Comparar {groups}",
-    lead: "Dos {groups} lado a lado, con las mismas cifras de sus páginas: temporada a la fecha, riesgo, historia y los registros de {org}.",
+    lead: "Hasta cuatro {groups} lado a lado, con las mismas cifras de sus páginas: temporada a la fecha, riesgo, historia y los registros de {org}.",
     agreementSub: "Concordancia de rangos con la superficie de {org}: 1 = mismo orden de temporadas",
+    add: "Agregar {group}",
+    remove: "Quitar",
     topCause: "Causa con más superficie afectada",
     seasons: "Últimas diez temporadas",
     seasonsLead: "Focos de calor corregidos de ODLAR y superficie afectada según {org}, por temporada completa.",
@@ -568,8 +570,10 @@ const en: Dict = {
   },
   compare: {
     title: "Compare {groups}",
-    lead: "Two {groups} side by side, with the same figures as their own pages: season to date, risk, history and {org}'s records.",
+    lead: "Up to four {groups} side by side, with the same figures as their own pages: season to date, risk, history and {org}'s records.",
     agreementSub: "Rank agreement with {org}'s area burned: 1 = same order of seasons",
+    add: "Add a {group}",
+    remove: "Remove",
     topCause: "Cause with the most area burned",
     seasons: "Last ten seasons",
     seasonsLead: "ODLAR's corrected fire detections and {org}'s area burned, per complete season.",

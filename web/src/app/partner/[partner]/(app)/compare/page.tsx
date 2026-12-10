@@ -15,7 +15,7 @@ import type { Group, PartnerConfig } from "@/lib/partners/types";
 export const dynamic = "force-dynamic";
 
 type Params = Promise<{ partner: string }>;
-type Search = Promise<{ a?: string; b?: string }>;
+type Search = Promise<{ r?: string; a?: string; b?: string }>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const p = await partnerOf(params);
@@ -44,14 +44,16 @@ export default async function PartnerCompare({ params, searchParams }: { params:
   const c = t.compare;
   const start = p.seasonStart;
   const q = await searchParams;
-  const ga = groupById(p, q.a ?? "") ?? groupById(p, p.focus[0]) ?? p.groups[0];
-  const gb = groupById(p, q.b ?? "") ?? groupById(p, p.focus[1]) ?? p.groups[1] ?? p.groups[0];
+  // ?r=biobio,valparaiso,nuble (2 to 4 distinct regions); ?a=&b= still works; default: the focus regions
+  const asked = (q.r ?? [q.a, q.b].filter(Boolean).join(",")).split(",").map((id) => groupById(p, id.trim())).filter((g): g is Group => !!g);
+  const picked = [...new Map(asked.map((g) => [g.id, g])).values()].slice(0, 4);
+  for (const g of [...p.focus.map((id) => groupById(p, id)), ...p.groups]) if (picked.length < 2 && g && !picked.includes(g)) picked.push(g);
   const meta = await unitsMeta(p);
-  const [A, B] = await Promise.all([load(p, ga, meta), load(p, gb, meta)]);
-  const both = [A, B];
+  const both = await Promise.all(picked.map((g) => load(p, g, meta)));
+  const A = both[0];
 
   // the partner's latest season with figures for both groups
-  const lastStats = [...A.complete].reverse().find((s) => partnerSeason(p.id, A.g.id, s.season) && partnerSeason(p.id, B.g.id, s.season))?.season ?? null;
+  const lastStats = [...A.complete].reverse().find((s) => both.every((x) => partnerSeason(p.id, x.g.id, s.season)))?.season ?? null;
   // the last ten complete seasons, side by side
   const seasons = A.complete.slice(-10).map((s) => s.season).reverse();
   const val = (x: typeof A, season: number) => x.complete.find((s) => s.season === season);
@@ -89,15 +91,15 @@ export default async function PartnerCompare({ params, searchParams }: { params:
           <h1 className="font-display text-[30px] leading-tight sm:text-[36px]">{c.title}</h1>
           <p className="mt-1.5 max-w-[640px] text-[14px] text-dim">{c.lead}</p>
         </div>
-        <ComparePicker a={ga.id} b={gb.id} />
+        <ComparePicker ids={picked.map((g) => g.id)} />
       </div>
 
       <Card className="!p-0">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[560px] text-[14px]">
+          <table className="w-full text-[14px]" style={{ minWidth: 220 + both.length * 190 }}>
             <thead>
               <tr className="border-b border-line text-left">
-                <th className="w-[34%] px-4 py-3 font-normal sm:px-5" />
+                <th className="w-[26%] px-4 py-3 font-normal sm:px-5" />
                 {both.map((x) => (
                   <th key={x.g.id} className="px-4 py-3 font-semibold sm:px-5">
                     <Link href={`/region/${x.g.id}`} className="hover:text-[var(--accent-text)]">
@@ -173,7 +175,7 @@ export default async function PartnerCompare({ params, searchParams }: { params:
 
       <Card title={c.seasons} lead={c.seasonsLead}>
         <div className="-mx-4 overflow-x-auto sm:-mx-5">
-          <table className="w-full min-w-[560px] text-[13.5px]">
+          <table className="w-full text-[13.5px]" style={{ minWidth: 140 + both.length * (p.publicStats ? 220 : 120) }}>
             <thead>
               <tr className="border-b border-line text-left text-[12px] text-faint">
                 <th className="px-4 py-2 font-normal sm:px-5">{t.region.season}</th>
@@ -205,9 +207,9 @@ export default async function PartnerCompare({ params, searchParams }: { params:
         <p className="mt-3 text-[12.5px] text-faint">{c.note}</p>
       </Card>
 
-      {A.causes && B.causes && (
+      {both.some((x) => x.causes) && (
         <div className="grid gap-6 xl:grid-cols-2">
-          {both.map((x) => (
+          {both.filter((x) => x.causes).map((x) => (
             <div key={x.g.id}>
               <h2 className="mb-2 text-[14px] font-semibold">{name(x.g)}</h2>
               <CausesCard periods={x.causes!} region={groupName(x.g)} edition={p.causes!.source.edition} />

@@ -3,9 +3,9 @@
 import { Download } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
-import { groupName } from "@/lib/partners/registry";
 import { usePartner } from "./context";
-import { Select } from "./select";
+import { Combobox } from "./combobox";
+import { regionOptions } from "./region-options";
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
@@ -31,25 +31,18 @@ export function ExportForm({ initialArea, dataEnd, hasStats }: { initialArea: st
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <div className="space-y-5">
-        <label className="block text-[13.5px] text-dim">
+        <div className="block text-[13.5px] text-dim">
           {t.area}
-          <Select value={area} onChange={(e) => setArea(e.target.value)} wrapperClassName="mt-1.5 w-full" className="rounded-xl py-2 text-[14.5px]">
-            <option value="all">{t.all}</option>
-            {partner.groups.map((r) => (
-              <optgroup key={r.id} label={r.code ? `${r.code} · ${groupName(r)}` : groupName(r)}>
-                <option value={r.id}>
-                  {r.code ? `${r.code} · ` : ""}{groupName(r)} ({r.units.length})
-                </option>
-                {r.units.map((p) => (
-                  <option key={p.slug} value={p.slug}>
-                    {"   "}
-                    {p.name}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </Select>
-        </label>
+          <Combobox
+            value={area}
+            onChange={setArea}
+            options={regionOptions(partner, { all: t.all })}
+            searchPlaceholder={dict.regions.search}
+            none={dict.regions.none}
+            className="mt-1.5"
+            buttonClassName="rounded-xl py-2 text-[14.5px]"
+          />
+        </div>
 
         <fieldset>
           <legend className="text-[13.5px] text-dim">{t.kind}</legend>

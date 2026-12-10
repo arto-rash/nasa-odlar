@@ -12,6 +12,7 @@ import type { RiskLevel } from "@/lib/types";
 import { usePartner } from "./context";
 import { DangerDays } from "./forecast-table";
 import { PeriodMap } from "./period-view";
+import { Combobox } from "./combobox";
 import { Select } from "./select";
 import { Card, RiskBadge } from "./ui";
 
@@ -166,20 +167,19 @@ function Watches({ watches }: { watches: Watch[] }) {
           });
         }}
       >
-        <label className="block text-[12.5px] text-faint">
+        <div className="block text-[12.5px] text-faint">
           {s.area}
-          <Select value={region} onChange={(e) => setRegion(e.target.value)} wrapperClassName="mt-1 w-full">
-            {partner.groups.map((g) => (
-              <optgroup key={g.id} label={g.code ? `${g.code} · ${g.short ?? g.name}` : g.name}>
-                {g.units.map((u) => (
-                  <option key={u.slug} value={u.slug}>
-                    {u.name}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </Select>
-        </label>
+          <Combobox
+            value={region}
+            onChange={setRegion}
+            options={partner.groups.flatMap((g) =>
+              g.units.map((u) => ({ value: u.slug, label: u.name, hint: g.code, group: g.code ? `${g.code} · ${g.short ?? g.name}` : g.name })),
+            )}
+            searchPlaceholder={t.regions.search}
+            none={t.regions.none}
+            className="mt-1"
+          />
+        </div>
         <label className="block text-[12.5px] text-faint">
           {s.riskAt}
           <Select value={risk} onChange={(e) => setRisk(e.target.value)} wrapperClassName="mt-1 w-full">
