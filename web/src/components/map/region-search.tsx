@@ -1,38 +1,66 @@
 "use client";
 
 import type { FeatureCollection, Position } from "geojson";
-import { Search, X } from "lucide-react";
+import { MapPin, Search, X } from "lucide-react";
+import type { Map as MlMap } from "maplibre-gl";
 import { useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { useMap } from "./base-map";
 
-export type SearchItem = { name: string; sub?: string; slugs: string[] };
+/** A region (its units' slugs, and its id when it has a panel of its own), a unit (one
+ *  slug) or a place (a town: its point and the unit it lies in). */
+export type SearchItem = { name: string; sub?: string; slugs: string[]; group?: string; point?: [number, number] };
 
+type Box = [[number, number], [number, number]];
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-function bboxOf(fc: FeatureCollection, slugs: Set<string>): [[number, number], [number, number]] | null {
-  let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
-  const visit = (c: unknown): void => {
-    if (typeof (c as Position)[0] === "number") {
-      const [x, y] = c as Position;
-      w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y);
-    } else (c as unknown[]).forEach(visit);
+/** The box of the units' land, without far-off islands: polygons are taken largest first
+ *  and one joins only if it lies within ~3° of the box so far. Valparaíso's provinces
+ *  include Juan Fernández and Easter Island, which otherwise stretch the box across the Pacific. */
+function bboxOf(fc: FeatureCollection, slugs: Set<string>): Box | null {
+  const parts: { w: number; s: number; e: number; n: number; a: number }[] = [];
+  const ring = (r: Position[]) => {
+    let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
+    for (const [x, y] of r) { w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y); }
+    parts.push({ w, s, e, n, a: (e - w) * (n - s) });
   };
   for (const f of fc.features) {
-    if (!slugs.has(String(f.properties?.slug)) || !f.geometry || !("coordinates" in f.geometry)) continue;
-    visit(f.geometry.coordinates);
+    const g = f.geometry;
+    if (!slugs.has(String(f.properties?.slug)) || !g) continue;
+    if (g.type === "Polygon") ring(g.coordinates[0]);
+    else if (g.type === "MultiPolygon") g.coordinates.forEach((p) => ring(p[0]));
   }
-  return Number.isFinite(w) ? [[w, s], [e, n]] : null;
+  if (!parts.length) return null;
+  parts.sort((a, b) => b.a - a.a);
+  const box = { ...parts[0] };
+  for (const p of parts.slice(1)) {
+    const cx = (p.w + p.e) / 2, cy = (p.s + p.n) / 2;
+    const dx = Math.max(box.w - cx, 0, cx - box.e), dy = Math.max(box.s - cy, 0, cy - box.n);
+    if (Math.hypot(dx, dy) > 3) continue;
+    box.w = Math.min(box.w, p.w); box.e = Math.max(box.e, p.e); box.s = Math.min(box.s, p.s); box.n = Math.max(box.n, p.n);
+  }
+  return [[box.w, box.s], [box.e, box.n]];
 }
 
-/** A search box over a partner's map: type a region or province, pick it, and the map
- *  fits to it (a single province is also selected). Only partner maps render it. */
-export function RegionSearch({ items, regions, placeholder, none, onSelect, className }: {
+/** Room for the search and layers panel on the left and the region panel that opens on
+ *  the right; on a phone both are folded over the map, so only a small margin. */
+function paddingFor(map: MlMap) {
+  const w = map.getContainer().clientWidth;
+  if (w < 640) return { top: 80, bottom: 120, left: 24, right: 24 };
+  const side = w - 340 - 410 >= 320 ? { left: 340, right: 410 } : { left: 60, right: 60 };
+  return { top: 60, bottom: 130, ...side };
+}
+
+/** A search box over a partner's map: type a region, province or town, pick it, and the map
+ *  zooms to it and opens its panel. Only partner maps render it. */
+export function RegionSearch({ items, regions, placeholder, none, onSelect, onGroup, className }: {
   items: SearchItem[];
   regions: FeatureCollection | null | undefined;
   placeholder: string;
   none: string;
   onSelect: (slug: string | null) => void;
+  /** a region was picked: open its panel */
+  onGroup?: (id: string) => void;
   className?: string;
 }) {
   const map = useMap();
@@ -43,6 +71,7 @@ export function RegionSearch({ items, regions, placeholder, none, onSelect, clas
   const hits = useMemo(() => {
     const nq = norm(q.trim());
     if (!nq) return [];
+    // names that start with the query first; otherwise regions, provinces, then towns by size
     return items
       .filter((i) => norm(`${i.name} ${i.sub ?? ""}`).includes(nq))
       .sort((a, b) => Number(!norm(a.name).startsWith(nq)) - Number(!norm(b.name).startsWith(nq)))
@@ -53,9 +82,13 @@ export function RegionSearch({ items, regions, placeholder, none, onSelect, clas
     setQ(i.name);
     setOpen(false);
     input.current?.blur();
-    const box = regions ? bboxOf(regions, new Set(i.slugs)) : null;
-    if (map && box) map.fitBounds(box, { padding: { top: 80, bottom: 160, left: 380, right: 80 }, duration: 1200, maxZoom: 9 });
-    onSelect(i.slugs.length === 1 ? i.slugs[0] : null);
+    if (map) {
+      const [lon, lat] = i.point ?? [NaN, NaN];
+      const box: Box | null = i.point ? [[lon - 0.04, lat - 0.04], [lon + 0.04, lat + 0.04]] : regions ? bboxOf(regions, new Set(i.slugs)) : null;
+      if (box) map.fitBounds(box, { padding: paddingFor(map), duration: 1200, maxZoom: i.point ? 11 : 9 });
+    }
+    if (i.group && onGroup) onGroup(i.group);
+    else onSelect(i.slugs.length === 1 ? i.slugs[0] : null);
   };
 
   return (
@@ -103,7 +136,7 @@ export function RegionSearch({ items, regions, placeholder, none, onSelect, clas
         <ul className="mt-1.5 overflow-hidden rounded-xl border border-line bg-panel py-1 text-[13.5px] shadow-lg">
           {hits.length === 0 && <li className="px-3 py-2 text-faint">{none}</li>}
           {hits.map((i, k) => (
-            <li key={i.slugs.join(",") + i.name}>
+            <li key={i.slugs.join(",") + i.name + (i.point?.join(",") ?? "")}>
               <button
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
@@ -111,7 +144,10 @@ export function RegionSearch({ items, regions, placeholder, none, onSelect, clas
                 onMouseEnter={() => setActive(k)}
                 className={cn("flex w-full items-baseline justify-between gap-3 px-3 py-1.5 text-left", k === active && "bg-panel-hover")}
               >
-                <span className="truncate">{i.name}</span>
+                <span className="flex min-w-0 items-baseline gap-1.5">
+                  {i.point && <MapPin className="size-3 shrink-0 translate-y-[1px] text-faint" />}
+                  <span className="truncate">{i.name}</span>
+                </span>
                 {i.sub && <span className="shrink-0 text-[12px] text-faint">{i.sub}</span>}
               </button>
             </li>

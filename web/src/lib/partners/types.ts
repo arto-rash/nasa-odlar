@@ -55,7 +55,9 @@ export type PartnerConfig = {
    *  dashboard's small maps); map is the units at ~150 m for the interactive map, swapped in
    *  once loaded; borders are the units' borders at full resolution as static vector tiles
    *  ({path}/{z}/{x}/{y}.pbf, layer "borders"). */
-  shapes: { groups: string; units: string; map?: string; borders?: { path: string; maxzoom: number } };
+  shapes: { groups: string; units: string; map?: string; borders?: { path: string; maxzoom: number };
+    /** towns for the map search: [{ n: name, c: "c"|"t"|"v" (city, town, village), s: unit slug, p: [lon, lat] }] */
+    places?: string };
   /** The partner's own published statistics, compared season by season (server-side file). */
   publicStats?: { label: Text; source: Text };
   /** The record checked against the partner's own fire records (Validation page). */

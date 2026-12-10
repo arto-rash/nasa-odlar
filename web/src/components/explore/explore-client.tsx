@@ -72,6 +72,9 @@ export function ExploreClient({
   const [sensors, setSensors] = useState({ M: true, V: true });
   const [hover, setHover] = useState<{ id?: number; slug: string; name_az: string; name_en: string; country?: string; level?: string; country_name_en?: string; country_name_az?: string; state_name_en?: string; state_name_az?: string; risk_level?: string; x: number; y: number } | null>(null);
   const [selected, setSelected] = useState<string | null>(initialRegion);
+  // partner maps only: a region picked in the search, whose panel opens (a province picked
+  // on the map or in that panel takes its place)
+  const [group, setGroup] = useState<string | null>(null);
   const [drawing, setDrawing] = useState(false);
   const [vertices, setVertices] = useState<[number, number][]>([]);
   const [aoiClosed, setAoiClosed] = useState(false);
@@ -316,6 +319,7 @@ export function ExploreClient({
             placeholder={scope.search.placeholder}
             none={scope.search.none}
             onSelect={setSelected}
+            onGroup={scope.groupPanel ? (id) => { setSelected(null); setGroup(id); } : undefined}
             className="left-3 top-3 z-30 w-[min(300px,calc(100vw-24px))] sm:left-5 sm:top-4"
           />
         )}
@@ -509,9 +513,9 @@ export function ExploreClient({
 
       {/* right drawer: AOI result or selected region */}
       <AnimatePresence>
-        {(aoiClosed || selected || fires) && (
+        {(aoiClosed || selected || fires || group) && (
           <motion.aside
-            key={aoiClosed ? "aoi" : fireId ? `fire-${fireId}` : (selected ?? "fires")}
+            key={aoiClosed ? "aoi" : fireId ? `fire-${fireId}` : (selected ?? (group ? `group-${group}` : "fires"))}
             initial={{ opacity: 0, x: 24 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: 24 }}
@@ -522,6 +526,7 @@ export function ExploreClient({
             <button
               onClick={() => {
                 setSelected(null);
+                setGroup(null);
                 if (fireId) setFireId(null);
                 else if (!selected && fires) setFires(false);
                 if (aoiClosed) {
@@ -541,6 +546,8 @@ export function ExploreClient({
               <FireDetail id={fireId} onBack={() => setFireId(null)} onWeek={goToDate} />
             ) : selected ? (
               <RegionDrawer slug={selected} />
+            ) : group && scope?.groupPanel ? (
+              scope.groupPanel(group, setSelected)
             ) : fires ? (
               fireData ? <FiresList events={fireData.events} total={fireData.total} onPick={(e: FireEvent) => setFireId(e.id)} /> : <div className="skeleton mt-6 h-64 w-full" />
             ) : null}

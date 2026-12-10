@@ -4,8 +4,9 @@ import * as Tooltip from "@radix-ui/react-tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import type { FeatureCollection } from "geojson";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ExploreScopeProvider } from "@/components/explore/scope";
 import { groupName } from "@/lib/partners/registry";
 import es from "@/lib/partners/explore-es.json";
@@ -29,18 +30,36 @@ const PAPER_MAP = { modis: "#c0261c", viirs: "#5b3e8f", outline: "#fffaf2", regi
  *  weeks, area drawing) limited to the partner's country, in the partner's language. */
 export function PartnerExplore({ timeline, initialWeek }: { timeline: TimelinePoint[]; initialWeek: string }) {
   const { partner, lang, t } = usePartner();
-  // the search box: every región (all its provincias) and every provincia
-  const search = useMemo(
-    () => ({
-      placeholder: t.regions.search,
+  // towns for the search (~90 KB), fetched with the map
+  type Place = { n: string; c: string; s: string; p: [number, number] };
+  const [places, setPlaces] = useState<Place[]>([]);
+  useEffect(() => {
+    if (!partner.shapes.places) return;
+    let alive = true;
+    fetch(partner.shapes.places)
+      .then((r) => r.json() as Promise<Place[]>)
+      .then((d) => alive && setPlaces(d))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [partner.shapes.places]);
+  // the search box: every región (all its provincias), every provincia, then the towns
+  // (cities first), each with its provincia
+  const search = useMemo(() => {
+    const unitName = new Map(partner.groups.flatMap((g) => g.units.map((u) => [u.slug, u.name] as const)));
+    return {
+      placeholder: t.regions.mapSearch,
       none: t.regions.none,
       items: [
-        ...partner.groups.map((g) => ({ name: groupName(g), sub: g.code ? `${t.overview.region} ${g.code}` : undefined, slugs: g.units.map((u) => u.slug) })),
+        ...partner.groups.map((g) => ({ name: groupName(g), sub: g.code ? `${t.overview.region} ${g.code}` : undefined, slugs: g.units.map((u) => u.slug), group: g.id })),
         ...partner.groups.flatMap((g) => g.units.map((u) => ({ name: u.name, sub: groupName(g, true), slugs: [u.slug] }))),
+        ...places.filter((pl) => unitName.has(pl.s)).map((pl) => ({ name: pl.n, sub: unitName.get(pl.s), slugs: [pl.s], point: pl.p })),
       ],
-    }),
-    [partner.groups, t],
-  );
+    };
+  }, [partner.groups, t, places]);
+  // a región's panel: its provincias (each opens its own panel) and a link to its page
+  const groupPanel = useCallback((id: string, onUnit: (slug: string) => void) => <GroupPanel id={id} onUnit={onUnit} />, []);
   const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 5 * 60_000, refetchOnWindowFocus: false, retry: 1 } } }));
   // Explore's text in Spanish where the dashboard is in Spanish; English otherwise.
   // The locale stays "en" so its links ("/region/…") match the dashboard's own paths.
@@ -95,12 +114,37 @@ export function PartnerExplore({ timeline, initialWeek }: { timeline: TimelinePo
       <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
         <QueryClientProvider client={client}>
           <Tooltip.Provider delayDuration={120} skipDelayDuration={300}>
-            <ExploreScopeProvider value={{ country: partner.country, bounds: partner.bounds, light: PAPER_MAP, regions, borders, search }}>
+            <ExploreScopeProvider value={{ country: partner.country, bounds: partner.bounds, light: PAPER_MAP, regions, borders, search, groupPanel }}>
               <ExploreClient timeline={timeline} initialWeek={initialWeek} />
             </ExploreScopeProvider>
           </Tooltip.Provider>
         </QueryClientProvider>
       </NextIntlClientProvider>
+    </div>
+  );
+}
+
+function GroupPanel({ id, onUnit }: { id: string; onUnit: (slug: string) => void }) {
+  const { partner, t } = usePartner();
+  const g = partner.groups.find((x) => x.id === id);
+  if (!g) return null;
+  return (
+    <div className="pr-8">
+      {g.code && <p className="text-[12px] text-faint">{t.overview.region} {g.code}</p>}
+      <h2 className="font-display text-[24px] leading-tight">{groupName(g)}</h2>
+      <Link href={`/region/${g.id}`} className="mt-2 inline-block text-[13.5px] font-medium text-[var(--accent-text)] hover:underline">
+        {t.regions.mapOpen} →
+      </Link>
+      <p className="mt-5 text-[12px] uppercase tracking-wide text-faint">{t.regions.mapUnits}</p>
+      <ul className="mt-1.5 divide-y divide-line/60">
+        {g.units.map((u) => (
+          <li key={u.slug}>
+            <button type="button" onClick={() => onUnit(u.slug)} className="flex w-full items-center justify-between py-2 text-left text-[14px] hover:text-[var(--accent-text)]">
+              {u.name} <span className="text-faint">›</span>
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

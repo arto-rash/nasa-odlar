@@ -58,6 +58,9 @@ const es = {
     count: "{n} de {total}",
     none: "Sin resultados.",
     jump: "Ir a otra {group}",
+    mapSearch: "Buscar {group}, {unit} o ciudad…",
+    mapUnits: "{Units}",
+    mapOpen: "Ver la ficha de la {group}",
   },
   map: {
     title: "Mapa de focos de calor",
@@ -424,6 +427,9 @@ const en: Dict = {
     count: "{n} of {total}",
     none: "No results.",
     jump: "Go to another {group}",
+    mapSearch: "Search a {group}, {unit} or town…",
+    mapUnits: "{Units}",
+    mapOpen: "Open the {group} page",
   },
   map: {
     title: "Fire detection map",

@@ -23,6 +23,9 @@ export type ExploreScope = {
   borders?: { tiles: string; maxzoom: number };
   /** A search box over the map for the partner's regions and provinces. */
   search?: { items: import("@/components/map/region-search").SearchItem[]; placeholder: string; none: string };
+  /** The panel of one of the partner's regions (opened from the search): its provinces,
+   *  each opening its own panel through `onUnit`, and a link to the region's page. */
+  groupPanel?: (id: string, onUnit: (slug: string) => void) => import("react").ReactNode;
 };
 
 const ScopeCtx = createContext<ExploreScope | null>(null);

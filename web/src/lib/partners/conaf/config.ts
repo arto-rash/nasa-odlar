@@ -75,6 +75,8 @@ export const CONAF: PartnerConfig = {
   shapes: { groups: "/partners/conaf/groups.geojson", units: "/partners/conaf/units.geojson", map: "/partners/conaf/map.geojson",
     // geoBoundaries CHL ADM2 (OpenStreetMap) at full resolution
     borders: { path: "/partners/conaf/borders", maxzoom: 11 },
+    // cities, towns and villages of the OpenFreeMap (OpenStreetMap) place labels, each in its provincia
+    places: "/partners/conaf/places.json",
   },
   publicStats: {
     label: both("Estadísticas públicas de CONAF", "CONAF public statistics"),
