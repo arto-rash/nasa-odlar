@@ -55,6 +55,7 @@ export default async function PartnerForecast({ params }: { params: Promise<{ pa
       <div>
         <h1 className="font-display text-[30px] leading-tight sm:text-[36px]">{t.nav.forecast}</h1>
         <p className="mt-2 max-w-[80ch] text-[14.5px] text-dim">{f.lead}</p>
+        <p className="mt-1.5 max-w-[80ch] text-[12.5px] text-faint">{t.overview.riskHint}</p>
         {asOf && <p className="mt-2 text-[12.5px] text-faint">{f.asOf.replace("{date}", fmtDate(asOf, lang))}</p>}
       </div>
       <ForecastTable rows={rows} orderLabel={p.orderLabel ? pick(p.orderLabel, lang) : null} />

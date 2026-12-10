@@ -22,6 +22,12 @@ export type RegionCompare = {
   topOdlar: number[];
 };
 
+/** Corrected against raw, per region: within ±0.05 counts as similar. */
+type Verdict = "better" | "similar" | "worse";
+const verdict = (d: { odlar: number | null; raw: number | null }): Verdict =>
+  d.odlar == null || d.raw == null || Math.abs(d.odlar - d.raw) < 0.05 ? "similar" : d.odlar > d.raw ? "better" : "worse";
+const VERDICT_TONE: Record<Verdict, string> = { better: "text-[var(--risk-low)]", similar: "text-faint", worse: "text-[var(--accent-text)]" };
+
 export function PublicCompare({ data, initial }: { data: RegionCompare[]; initial?: string }) {
   const { partner, lang, t } = usePartner();
   const start = partner.seasonStart;
@@ -86,6 +92,7 @@ export function PublicCompare({ data, initial }: { data: RegionCompare[]; initia
               <th className="py-1.5 font-normal">{t.overview.region}</th>
               <th className="py-1.5 text-right font-normal">ODLAR</th>
               <th className="py-1.5 text-right font-normal">{t.data.raw}</th>
+              <th className="py-1.5 pl-2 text-right font-normal">{t.data.vsRaw}</th>
             </tr>
           </thead>
           <tbody>
@@ -94,12 +101,21 @@ export function PublicCompare({ data, initial }: { data: RegionCompare[]; initia
                 <td className="py-1.5">{d.name}</td>
                 <td className="py-1.5 text-right tabular">{fmtFixed(d.odlar, lang)}</td>
                 <td className="py-1.5 text-right tabular text-faint">{fmtFixed(d.raw, lang)}</td>
+                <td className={cn("py-1.5 pl-2 text-right text-[12px]", VERDICT_TONE[verdict(d)])}>{t.data[verdict(d)]}</td>
               </tr>
             ))}
           </tbody>
         </table>
         <p className="mt-2 text-[12px] text-faint">
           {t.data.agreementScale}
+        </p>
+        <p className="mt-2 text-[12px] text-dim">
+          {t.data.verdictNote
+            .replace("{b}", String(ranked.filter((d) => verdict(d) === "better").length))
+            .replace("{s}", String(ranked.filter((d) => verdict(d) === "similar").length))
+            .replace("{w}", String(ranked.filter((d) => verdict(d) === "worse").length))
+            .replace("{n}", String(ranked.length))
+            .replace("{names}", ranked.filter((d) => verdict(d) === "worse").map((d) => d.name).join(", ") || "–")}
         </p>
       </div>
     </div>

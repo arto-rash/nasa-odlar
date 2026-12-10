@@ -1,3 +1,4 @@
+import { Info } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { RISK_COLOR } from "@/lib/colors";
 import { type Dict, fmtPct, type Lang } from "@/lib/partners/i18n";
@@ -20,10 +21,17 @@ export function Card({ title, lead, children, className, action }: { title?: str
   );
 }
 
-export function Stat({ label, value, sub, tone }: { label: string; value: React.ReactNode; sub?: React.ReactNode; tone?: "up" | "down" }) {
+export function Stat({ label, value, sub, tone, hint }: { label: string; value: React.ReactNode; sub?: React.ReactNode; tone?: "up" | "down"; hint?: string }) {
   return (
     <div className="rounded-xl border border-line bg-panel px-4 py-3.5">
-      <p className="text-[12.5px] text-faint">{label}</p>
+      <p className="flex items-center gap-1.5 text-[12.5px] text-faint">
+        {label}
+        {hint && (
+          <span title={hint} className="cursor-help" tabIndex={0} aria-label={hint}>
+            <Info className="size-3.5" aria-hidden />
+          </span>
+        )}
+      </p>
       <p className={cn("mt-1 font-display text-[26px] leading-none tabular", tone === "up" ? "text-[var(--accent-text)]" : tone === "down" ? "text-[var(--risk-low)]" : "text-text")}>
         {value}
       </p>

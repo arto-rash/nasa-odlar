@@ -8,7 +8,7 @@ import { CausesCard } from "@/components/partner/causes-card";
 import { causesFor } from "@/lib/partners/causes";
 import { Card, Delta, RiskBadge, Stat } from "@/components/partner/ui";
 import { dataEnd, groupRisk, groupWeekly, seasonCalendar, seasonCurves, seasonToDate, seasonTotals, unitRisk, unitsMeta, unitWeekly } from "@/lib/partners/data";
-import { fmt, fmtDate, fmtFixed } from "@/lib/partners/i18n";
+import { fmt, fmtDate, fmtFixed, seasonSpan } from "@/lib/partners/i18n";
 import { agreement, partnerSeason } from "@/lib/partners/public-stats";
 import { getPartner, groupById, groupName, unitBySlug } from "@/lib/partners/registry";
 import { seasonLabel } from "@/lib/partners/season";
@@ -73,6 +73,9 @@ export default async function PartnerRegion({ params }: { params: Params }) {
   const last = (await dataEnd().catch(() => null)) ?? new Date().toISOString().slice(0, 10);
   const first = new Date(Date.parse(`${last}T00:00:00Z`) - 89 * 86400_000).toISOString().slice(0, 10);
   const pointsHref = (format: string) => `/export?area=${area}&kind=hotspots&format=${format}&from=${first}&to=${last}`;
+  // how much of an average season has usually happened by now (from the same 5-season average curve)
+  const now = curves ? curves.current.filter(Number.isFinite).length - 1 : -1;
+  const doneShare = curves && now >= 0 && curves.average.at(-1)! > 0 ? curves.average[now] / curves.average.at(-1)! : null;
   const code = (g: typeof parent) => (g.code ? `${t.overview.region} ${g.code}` : t.overview.region);
 
   return (
@@ -126,7 +129,7 @@ export default async function PartnerRegion({ params }: { params: Params }) {
           value={fmt(td?.current, lang)}
           sub={td ? <>{t.overview.average}: <Delta current={td.current} base={td.average} lang={lang} /></> : undefined}
         />
-        <Stat label={t.overview.risk} value={<RiskBadge level={risk?.level} labels={t.level} className="text-[22px]" />} sub={risk ? `${fmt(risk.probability * 100, lang)}%` : undefined} />
+        <Stat label={t.overview.risk} hint={t.overview.riskHint} value={<RiskBadge level={risk?.level} labels={t.level} className="text-[22px]" />} sub={risk ? `${fmt(risk.probability * 100, lang)}%` : undefined} />
         <Stat label={t.region.meanSeason} value={fmt(mean, lang)} sub={`${seasonLabel(2001, start)} – ${seasonLabel(current - 1, start)}`} />
         <Stat label={t.region.record} value={record ? seasonLabel(record.season, start) : "–"} sub={record ? `${fmt(record.harmonized, lang)} ${t.units.detections}` : undefined} />
       </div>
@@ -134,6 +137,11 @@ export default async function PartnerRegion({ params }: { params: Params }) {
       {curves && (
         <Card title={`${t.overview.seasonToDate} ${seasonLabel(curves.season, start)}`} lead={t.overview.vsAverage} action={<CurveLegend />}>
           <SeasonCurve current={curves.current} previous={curves.previous} average={curves.average} height={220} />
+          {doneShare != null && doneShare < 0.97 && (
+            <p className="mt-3 text-[12.5px] text-faint">
+              {t.region.inProgress.replace("{span}", seasonSpan(lang, start)).replace("{pct}", fmt(doneShare * 100, lang))}
+            </p>
+          )}
         </Card>
       )}
 
@@ -206,6 +214,7 @@ export default async function PartnerRegion({ params }: { params: Params }) {
           </table>
         </div>
         {risks[0]?.d && <p className="mt-3 text-[12.5px] text-faint">{t.overview.dataThrough} {fmtDate(risks[0].d.as_of, lang)}</p>}
+        <p className="mt-1.5 text-[12.5px] text-faint">{t.overview.riskHint}</p>
       </Card>
     </div>
   );
