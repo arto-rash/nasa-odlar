@@ -179,8 +179,9 @@ def hotspots(start: date, end: date, sensor: Literal["MODIS", "VIIRS", "modis", 
              region: str | None = None, limit: int = Query(20000, le=50000),
              bbox: str | None = Query(None, description="west,south,east,north in degrees"),
              cell: float | None = Query(None, gt=0, le=5, description="sum per grid cell of this size (degrees)"),
+             detail: bool = Query(False, description="add overpass time (UTC) and confidence, for exports"),
              s: Store = Depends(store)):
-    return service.hotspots(s, start, end, sensor, region, limit, parse_bbox(bbox), cell)
+    return service.hotspots(s, start, end, sensor, region, limit, parse_bbox(bbox), cell, detail)
 
 
 def _pack(path) -> FileResponse:

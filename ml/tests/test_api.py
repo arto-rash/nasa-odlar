@@ -107,6 +107,12 @@ def test_hotspots_limits(client):
     h = client.get("/hotspots", params={"start": "2025-08-01", "end": "2025-08-07", "sensor": "VIIRS"}).json()
     assert h["total"] > 0 and all(p[2] == "V" for p in h["points"])
     assert client.get("/hotspots", params={"start": "2025-01-01", "end": "2025-12-31"}).status_code == 422
+    # exports ask for time and confidence; the map response stays as it was
+    assert h["columns"] == ["lon", "lat", "sensor", "satellite", "frp", "date"]
+    d = client.get("/hotspots", params={"start": "2025-08-01", "end": "2025-08-07", "detail": 1}).json()
+    assert d["columns"][-2:] == ["time", "confidence"] and d["total"] >= h["total"]
+    p = d["points"][0]
+    assert len(p[6]) == 4 and p[6].isdigit() and 0 <= p[7] <= 100
 
 
 def test_aoi(client):

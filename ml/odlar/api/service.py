@@ -715,10 +715,12 @@ def _point_filter(s: Store, start: date, end: date, sensor: str | None = None, r
 
 def hotspots(s: Store, start: date, end: date, sensor: str | None = None, region: str | None = None,
              limit: int = 20000, bbox: tuple[float, float, float, float] | None = None,
-             cell: float | None = None) -> dict:
+             cell: float | None = None, detail: bool = False) -> dict:
     """Detections between two dates. With ``cell`` (degrees), detections are summed
     per grid cell, sensor and week for zoomed-out maps: each row is a cell centre,
-    with the detection count in place of FRP and the week's Monday as its date."""
+    with the detection count in place of FRP and the week's Monday as its date.
+    ``detail`` adds the overpass time (UTC, HHMM) and confidence (0-100) of each
+    detection, for file exports; without it the response is unchanged."""
     if (end - start).days > 92:
         raise ValueError("date range is limited to 92 days")
     where, params = _point_filter(s, start, end, sensor, region, bbox)
@@ -735,10 +737,16 @@ def hotspots(s: Store, start: date, end: date, sensor: str | None = None, region
                 "points": [[round(float(x.lon), 3), round(float(x.lat), 3), x.sensor[0], x.satellite, int(x.frp),
                             x.acq_date.strftime("%Y-%m-%d")] for x in sel.itertuples()]}
     total = s.points.count(where, params, years)
-    cols = "lon, lat, sensor, satellite, frp, acq_date"
+    cols = "lon, lat, sensor, satellite, frp, acq_date" + (", acq_time, confidence" if detail else "")
     # more than the map can draw: a random sample of the real detections, not the first N
     sel = s.points.sample(limit, where, params, cols, years) if total > limit else \
         s.points.query(where, params, cols, years)
+    if detail:
+        return {"total": total, "truncated": total > limit, "sampled": total > limit,
+                "columns": ["lon", "lat", "sensor", "satellite", "frp", "date", "time", "confidence"],
+                "points": [[round(float(x.lon), 4), round(float(x.lat), 4), x.sensor[0], x.satellite,
+                            round(float(x.frp), 1), x.acq_date.strftime("%Y-%m-%d"), f"{int(x.acq_time):04d}",
+                            int(x.confidence)] for x in sel.itertuples()]}
     return {"total": total, "truncated": total > limit, "sampled": total > limit,
             "columns": ["lon", "lat", "sensor", "satellite", "frp", "date"],
             "points": [[round(float(x.lon), 4), round(float(x.lat), 4), x.sensor[0], x.satellite,
