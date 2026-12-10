@@ -316,7 +316,7 @@ export function ExploreClient({
             placeholder={scope.search.placeholder}
             none={scope.search.none}
             onSelect={setSelected}
-            className="right-14 top-3 max-sm:left-3 max-sm:top-14 max-sm:w-auto"
+            className="left-3 top-3 z-30 w-[min(300px,calc(100vw-24px))] sm:left-5 sm:top-4"
           />
         )}
         <DensityLayer cells={grid?.cells ?? []} visible={layers.density} />
@@ -383,7 +383,11 @@ export function ExploreClient({
         transition={{ delay: 0.3, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
         className={cn(
           "glass absolute left-3 z-20 overflow-y-auto rounded-lg sm:left-5",
-          scope ? "top-3 max-h-[calc(100%-150px)] sm:top-4" : "top-20 max-h-[calc(100dvh-210px)] sm:top-24",
+          scope
+            ? scope.search
+              ? "top-[58px] max-h-[calc(100%-200px)] sm:top-[62px]"
+              : "top-3 max-h-[calc(100%-150px)] sm:top-4"
+            : "top-20 max-h-[calc(100dvh-210px)] sm:top-24",
           panelOpen ? "w-[min(300px,calc(100vw-24px))] p-4" : "w-auto px-3 py-2.5",
         )}
       >

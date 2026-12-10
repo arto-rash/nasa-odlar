@@ -59,7 +59,7 @@ export function RegionSearch({ items, regions, placeholder, none, onSelect, clas
   };
 
   return (
-    <div className={cn("absolute z-10 w-[280px]", className)}>
+    <div className={cn("absolute z-10", className)}>
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 z-10 size-4 -translate-y-1/2 text-faint" />
         <input
@@ -82,7 +82,7 @@ export function RegionSearch({ items, regions, placeholder, none, onSelect, clas
           }}
           placeholder={placeholder}
           aria-label={placeholder}
-          className="w-full rounded-xl border border-line bg-panel/95 py-2 pl-9 pr-8 text-[13.5px] shadow-sm outline-none backdrop-blur placeholder:text-faint focus:border-ember-400"
+          className="w-full glass rounded-lg border border-line py-2 pl-9 pr-8 text-[13.5px] shadow-sm outline-none backdrop-blur placeholder:text-faint focus:border-ember-400"
         />
         {q && (
           <button
@@ -100,7 +100,7 @@ export function RegionSearch({ items, regions, placeholder, none, onSelect, clas
         )}
       </div>
       {open && q.trim() && (
-        <ul className="mt-1.5 overflow-hidden rounded-xl border border-line bg-panel/95 py-1 text-[13.5px] shadow-lg backdrop-blur">
+        <ul className="mt-1.5 overflow-hidden rounded-xl border border-line bg-panel py-1 text-[13.5px] shadow-lg">
           {hits.length === 0 && <li className="px-3 py-2 text-faint">{none}</li>}
           {hits.map((i, k) => (
             <li key={i.slugs.join(",") + i.name}>
