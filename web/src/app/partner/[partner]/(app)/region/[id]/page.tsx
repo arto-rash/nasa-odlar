@@ -1,4 +1,4 @@
-import { ArrowRight, Download } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, Download } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -82,13 +82,25 @@ export default async function PartnerRegion({ params }: { params: Params }) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
         <div>
-          <p className="text-[13px] text-faint">
-            {group ? code(group) : (
+          {/* breadcrumbs: Regions › Region › Province */}
+          <nav aria-label="breadcrumb" className="flex flex-wrap items-center gap-1 text-[13px] text-faint">
+            <Link href="/regions" className="inline-flex items-center gap-1 hover:text-text">
+              <ChevronLeft className="size-3.5" />
+              {t.nav.regions}
+            </Link>
+            <ChevronRight className="size-3.5 text-line-strong" aria-hidden />
+            {group ? (
+              <span className="text-dim">{code(group)}</span>
+            ) : (
               <>
-                {t.region.province} · <Link href={`/region/${parent.id}`} className="hover:text-text">{code(parent)} {groupName(parent, true)}</Link>
+                <Link href={`/region/${parent.id}`} className="hover:text-text">
+                  {code(parent)} {groupName(parent, true)}
+                </Link>
+                <ChevronRight className="size-3.5 text-line-strong" aria-hidden />
+                <span className="text-dim">{t.region.province}</span>
               </>
             )}
-          </p>
+          </nav>
           <h1 className="font-display text-[30px] leading-tight sm:text-[36px]">{group ? groupName(group) : unit!.unit.name}</h1>
           {group && group.units.length > 1 && (
             <p className="mt-1.5 text-[13.5px] text-faint">

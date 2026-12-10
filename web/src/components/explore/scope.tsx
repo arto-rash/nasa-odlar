@@ -21,6 +21,8 @@ export type ExploreScope = {
    *  {z}/{x}/{y}.pbf, layer "borders", zooms 3 to `maxzoom`): drawn instead of the lines of
    *  `regions`, which are simplified. */
   borders?: { tiles: string; maxzoom: number };
+  /** A search box over the map for the partner's regions and provinces. */
+  search?: { items: import("@/components/map/region-search").SearchItem[]; placeholder: string; none: string };
 };
 
 const ScopeCtx = createContext<ExploreScope | null>(null);

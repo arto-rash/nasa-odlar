@@ -5,8 +5,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
 import dynamic from "next/dynamic";
 import type { FeatureCollection } from "geojson";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ExploreScopeProvider } from "@/components/explore/scope";
+import { groupName } from "@/lib/partners/registry";
 import es from "@/lib/partners/explore-es.json";
 import type { TimelinePoint } from "@/lib/types";
 import en from "../../../messages/en.json";
@@ -27,7 +28,19 @@ const PAPER_MAP = { modis: "#c0261c", viirs: "#5b3e8f", outline: "#fffaf2", regi
 /** ODLAR's own Explore (timeline, play/pause, satellite view, fires, forecast
  *  weeks, area drawing) limited to the partner's country, in the partner's language. */
 export function PartnerExplore({ timeline, initialWeek }: { timeline: TimelinePoint[]; initialWeek: string }) {
-  const { partner, lang } = usePartner();
+  const { partner, lang, t } = usePartner();
+  // the search box: every región (all its provincias) and every provincia
+  const search = useMemo(
+    () => ({
+      placeholder: t.regions.search,
+      none: t.regions.none,
+      items: [
+        ...partner.groups.map((g) => ({ name: groupName(g), sub: g.code ? `${t.overview.region} ${g.code}` : undefined, slugs: g.units.map((u) => u.slug) })),
+        ...partner.groups.flatMap((g) => g.units.map((u) => ({ name: u.name, sub: groupName(g, true), slugs: [u.slug] }))),
+      ],
+    }),
+    [partner.groups, t],
+  );
   const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 5 * 60_000, refetchOnWindowFocus: false, retry: 1 } } }));
   // Explore's text in Spanish where the dashboard is in Spanish; English otherwise.
   // The locale stays "en" so its links ("/region/…") match the dashboard's own paths.
@@ -82,7 +95,7 @@ export function PartnerExplore({ timeline, initialWeek }: { timeline: TimelinePo
       <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
         <QueryClientProvider client={client}>
           <Tooltip.Provider delayDuration={120} skipDelayDuration={300}>
-            <ExploreScopeProvider value={{ country: partner.country, bounds: partner.bounds, light: PAPER_MAP, regions, borders }}>
+            <ExploreScopeProvider value={{ country: partner.country, bounds: partner.bounds, light: PAPER_MAP, regions, borders, search }}>
               <ExploreClient timeline={timeline} initialWeek={initialWeek} />
             </ExploreScopeProvider>
           </Tooltip.Provider>

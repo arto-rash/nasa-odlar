@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FireClock } from "@/components/charts/fire-clock";
 import { BaseMap, useMap } from "@/components/map/base-map";
 import { FlyTo } from "@/components/map/fly-to";
+import { RegionSearch } from "@/components/map/region-search";
 import { NearMeControl } from "@/components/map/near-me-control";
 import { MapViewWatcher, useCountryShape, type PointView } from "@/components/map/use-regions";
 import { ViewportRegionsLayer } from "@/components/map/viewport-regions";
@@ -308,6 +309,16 @@ export function ExploreClient({
         <MapViewWatcher onChange={setView} />
         <FlyTo slug={initialRegion} duration={0} />
         <NearMeControl onFound={(r) => setSelected(r.slug)} />
+        {scope?.search && (
+          <RegionSearch
+            items={scope.search.items}
+            regions={scope.regions}
+            placeholder={scope.search.placeholder}
+            none={scope.search.none}
+            onSelect={setSelected}
+            className="right-14 top-3 max-sm:left-3 max-sm:top-14 max-sm:w-auto"
+          />
+        )}
         <DensityLayer cells={grid?.cells ?? []} visible={layers.density} />
         <ViewportRegionsLayer
           mode={isFuture ? "forecast" : layers.regions === "off" ? "outline" : layers.regions}
