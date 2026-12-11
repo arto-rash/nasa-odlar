@@ -19,6 +19,18 @@ export type ModelValidation = {
   seasons_won: number;
   seasons_total: number;
   no_forecast_activity: number;
+  /** the model with no weather forecast (only what is known on the day): the headline */
+  no_forecast?: {
+    busy: { model: number; average: number; random: number };
+    extreme10: { model: number; average: number };
+    busy_won: number;
+  };
+  /** the live model replayed with the forecasts actually issued (Nov–Apr of the listed seasons) */
+  issued_forecast?: {
+    seasons: string[];
+    busy: { model: number; average: number };
+    extreme10: { model: number; average: number };
+  };
 };
 
 export type PartnerRiskUnit = {

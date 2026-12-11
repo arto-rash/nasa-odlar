@@ -9,8 +9,11 @@ partner's country only, its exclusions taken out:
   neighbouring units' activity (``nb``). Averaging the two beat each alone in both
   halves of the 14 test seasons.
 * **extreme-week probability** (``extreme``): a classifier trained only on weeks more
-  than 3× the busy-week line (``ext``). It caught 74 % of the weeks 10× normal against
-  29 % for the average of past years, with the same number of alerts.
+  than 3× the busy-week line (``ext``). Replayed with the forecasts actually issued
+  (Nov–Apr 2024-25 and 2025-26, odlar.validation.partner_forecast_replay) it caught
+  62 % of the weeks 10× normal against 30 % for the average of past years, with the
+  same number of alerts. (With observed weather in place of the forecast, the 14-season
+  backtest gives 76 %: that assumes a perfect forecast and is not quoted.)
 * **expected detections** (``expected7``): the ``base`` model's count regressor.
 """
 

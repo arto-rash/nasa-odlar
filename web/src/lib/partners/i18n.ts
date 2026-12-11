@@ -305,6 +305,9 @@ const es = {
     rActivity: "Probado en {seasons} temporadas ({range}), prediciendo cada una solo con los años anteriores: en las semanas que ODLAR marcó cayó el {model} % de toda la actividad de focos; en las que marca el promedio de años anteriores, el {avg} % (al azar, el {random} %). Ambos con el mismo número de alertas.",
     rExtreme: "Semanas más graves (10 veces lo normal): la alerta de semana extrema marcó el {model} %; el promedio, el {avg} %.",
     rSeasons: "ODLAR superó al promedio en {won} de {total} temporadas. Sin pronóstico meteorológico, cubrió igualmente el {nofc} % de la actividad.",
+    rBusy: "Probado en {seasons} temporadas ({range}), prediciendo cada una solo con los años anteriores y sin pronóstico meteorológico: ODLAR anticipó el {model} % de las semanas activas; el promedio de años anteriores, el {avg} % (al azar, el {random} %), con el mismo número de alertas. ODLAR fue superior en {won} de {total} temporadas.",
+    rWorst: "Semanas más graves (10 veces lo normal): ODLAR anticipó el {model} %; el promedio, el {avg} %.",
+    rIssued: "Con los pronósticos meteorológicos efectivamente emitidos (noviembre a abril, temporadas {seasons}): {model} % de las semanas activas, frente a {avg} %; la alerta de semana extrema marcó el {xmodel} % de las semanas más graves, frente a {xavg} %.",
     trained: "Modelo {version}, propio de {org}: entrenado con datos de {area} hasta el {date}, sin los falsos positivos confirmados ({n} focos).",
   },
   exclusions: {
@@ -725,6 +728,9 @@ const en: Dict = {
     rActivity: "Tested on {seasons} seasons ({range}), each predicted from earlier years only: the weeks ODLAR flagged held {model}% of all fire activity; the weeks the past-years average flags held {avg}% (at random, {random}%). Both with the same number of alerts.",
     rExtreme: "Worst weeks (10 times normal): the extreme-week alarm flagged {model}%; the average, {avg}%.",
     rSeasons: "ODLAR beat the average in {won} of {total} seasons. With no weather forecast at all it still covered {nofc}% of the activity.",
+    rBusy: "Tested on {seasons} seasons ({range}), each predicted from earlier years only and with no weather forecast: ODLAR anticipated {model}% of the busy weeks; the past-years average, {avg}% (at random, {random}%), with the same number of alerts. ODLAR did better in {won} of {total} seasons.",
+    rWorst: "Worst weeks (10 times normal): ODLAR anticipated {model}%; the average, {avg}%.",
+    rIssued: "With the weather forecasts actually issued (November to April, seasons {seasons}): {model}% of the busy weeks, against {avg}%; the extreme-week alarm flagged {xmodel}% of the worst weeks, against {xavg}%.",
     trained: "Model {version}, {org}'s own: trained on {area} data up to {date}, without the confirmed false positives ({n} detections).",
   },
   exclusions: {
