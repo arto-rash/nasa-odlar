@@ -31,6 +31,13 @@ export type ModelValidation = {
     busy: { model: number; average: number };
     extreme10: { model: number; average: number };
   };
+  /** the live model over every season, its forecasts carrying real forecast errors: the headline */
+  realistic?: {
+    busy: { model: number; average: number; random: number };
+    extreme10: { model: number; average: number };
+    activity: { model: number; average: number };
+    won: number;
+  };
 };
 
 export type PartnerRiskUnit = {

@@ -6,6 +6,10 @@ import { usePartner } from "./context";
 import { Card } from "./ui";
 
 const pct = (v: number) => String(Math.round(v * 100));
+const times = (a: number, b: number, lang: string) => {
+  const x = (Math.round((a / b) * 10) / 10).toFixed(1);
+  return lang === "es" ? x.replace(".", ",") : x;
+};
 
 /** How the partner's own model scored in the season-by-season test against the average of
  *  past years (odlar.validation.partner_experiments), and what it was trained on. */
@@ -16,10 +20,45 @@ export function ModelReliability({ model, excluded }: { model: PartnerRisk; excl
   const m = t.model;
   const nf = v.no_forecast;
   const is = v.issued_forecast;
+  const rl = v.realistic;
   return (
     <Card className="p-5">
       <h2 className="text-[15px] font-medium">{t.forecast.reliability}</h2>
-      {nf ? (
+      {rl ? (
+        <ul className="mt-2.5 space-y-2 text-[13.5px] text-dim">
+          <li>
+            {m.rReal
+              .replace("{seasons}", String(v.seasons))
+              .replace("{range}", v.span.replace(" – ", lang === "es" ? " a " : " to "))
+              .replace("{x}", times(rl.busy.model, rl.busy.average, lang))
+              .replace("{model}", pct(rl.busy.model))
+              .replace("{avg}", pct(rl.busy.average))
+              .replace("{random}", pct(rl.busy.random))}
+          </li>
+          <li>
+            {m.rReal2
+              .replace("{x}", times(rl.extreme10.model, rl.extreme10.average, lang))
+              .replace("{model}", pct(rl.extreme10.model))
+              .replace("{avg}", pct(rl.extreme10.average))
+              .replace("{ax}", times(rl.activity.model, rl.activity.average, lang))
+              .replace("{amodel}", pct(rl.activity.model))
+              .replace("{aavg}", pct(rl.activity.average))
+              .replace("{won}", String(rl.won))
+              .replace("{total}", String(v.seasons_total))}
+          </li>
+          {is && (
+            <li>
+              {m.rIssued
+                .replace("{seasons}", is.seasons.join(lang === "es" ? " y " : " and "))
+                .replace("{model}", pct(is.busy.model))
+                .replace("{avg}", pct(is.busy.average))
+                .replace("{xmodel}", pct(is.extreme10.model))
+                .replace("{xavg}", pct(is.extreme10.average))}
+            </li>
+          )}
+          {nf && <li>{m.rNoFc.replace("{model}", pct(nf.busy.model)).replace("{avg}", pct(nf.busy.average))}</li>}
+        </ul>
+      ) : nf ? (
         <ul className="mt-2.5 space-y-2 text-[13.5px] text-dim">
           <li>
             {m.rBusy
