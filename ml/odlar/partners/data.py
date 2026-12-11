@@ -42,6 +42,7 @@ class Prepared:
     panel: pd.DataFrame
     weekly: pd.DataFrame  # the weekly record of the country's leaves, exclusions taken out
     removed: pd.DataFrame  # detections taken out: exclusion id, date, sensor, region
+    weather: pd.DataFrame | None = None  # daily weather: observed through ``end``, then the forecast days
 
 
 def country_regions(p: Partner) -> pd.DataFrame:
@@ -156,4 +157,5 @@ def prepare(p: Partner, end: date | None = None, exclusions: list[X.Exclusion] |
     panel.loc[panel["date"] > end_ts - pd.Timedelta(days=F.OUTLOOK_WEEKS * 7), ["target_sum13w"]] = np.nan
     panel = add_neighbours(add_extras(panel, end_ts + pd.Timedelta(days=1), unit_ids), regions)
     log(f"feature panel: {len(panel):,} rows through {panel['date'].max().date()}", t0)
-    return Prepared(end=end_ts, regions=regions, unit_ids=unit_ids, panel=panel, weekly=weekly, removed=removed)
+    return Prepared(end=end_ts, regions=regions, unit_ids=unit_ids, panel=panel, weekly=weekly, removed=removed,
+                    weather=weather)

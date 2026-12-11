@@ -15,6 +15,13 @@ partner's country only, its exclusions taken out:
   same number of alerts. (With observed weather in place of the forecast, the 14-season
   backtest gives 76 %: that assumes a perfect forecast and is not quoted.)
 * **expected detections** (``expected7``): the ``base`` model's count regressor.
+
+Since conaf-2026.12.2 the weekly training uses forecast-like weather when the partner has
+a forecast-error archive (odlar.partners.forecast_errors): each training row's next-7-day
+weather is the observed weather plus a real forecast error. Over 14 seasons with real
+error blocks this beat training on observed weather in 13 of 14 seasons (busy weeks
+caught 43 % vs 42 %, activity in alerted weeks 59 % vs 51 %), and held with the forecasts
+actually issued in 2024-26 (odlar.validation.partner_improve).
 """
 
 from __future__ import annotations
@@ -41,7 +48,7 @@ COMPONENTS = {
     "nb": (NB_FEATURES, BIG, False),
     "ext": (NB_FEATURES, BIG, True),
 }
-VERSION = "conaf-2026.12"
+VERSION = "conaf-2026.12.2"
 
 
 def training_rows(panel: pd.DataFrame, unit_ids: set, until: pd.Timestamp) -> pd.DataFrame:
