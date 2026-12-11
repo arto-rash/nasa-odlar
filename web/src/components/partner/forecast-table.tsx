@@ -8,7 +8,7 @@ import { fmt, fmtDate } from "@/lib/partners/i18n";
 import type { RiskLevel } from "@/lib/types";
 import { usePartner } from "./context";
 import { Select } from "./select";
-import { RiskBadge } from "./ui";
+import { ExtremeBadge, RiskBadge } from "./ui";
 
 export type ForecastRow = {
   slug: string;
@@ -19,6 +19,9 @@ export type ForecastRow = {
   level: RiskLevel | null;
   expected7: number | null;
   normal7: number | null;
+  /** the partner model's extreme-week probability, and whether its alarm is on */
+  extreme?: number | null;
+  extremeAlarm?: boolean;
   /** the next 7 days: date and fire-weather danger 0–100 */
   days: [string, number][];
   outlook: { q10: number; q50: number; q90: number; normal: number; signal: "above" | "below" | "normal" } | null;
@@ -71,7 +74,7 @@ function Outlook({ o }: { o: ForecastRow["outlook"] }) {
 }
 
 /** Every unit's forecast, searchable and sortable (highest risk first by default). */
-export function ForecastTable({ rows, orderLabel }: { rows: ForecastRow[]; orderLabel: string | null }) {
+export function ForecastTable({ rows, orderLabel, alarmAt }: { rows: ForecastRow[]; orderLabel: string | null; alarmAt?: number }) {
   const { lang, t } = usePartner();
   const f = t.forecast;
   const [q, setQ] = useState("");
@@ -98,6 +101,9 @@ export function ForecastTable({ rows, orderLabel }: { rows: ForecastRow[]; order
         label
       )}
     </th>
+  );
+  const extreme = (r: ForecastRow, className?: string) => (
+    <ExtremeBadge on={r.extremeAlarm} probability={r.extreme} label={t.model.extremeShort} hint={t.model.extremeHint.replace("{at}", fmt((alarmAt ?? 0.3) * 100, lang))} lang={lang} className={className} />
   );
   const expected = (r: ForecastRow) =>
     r.expected7 == null ? (
@@ -149,6 +155,7 @@ export function ForecastTable({ rows, orderLabel }: { rows: ForecastRow[]; order
                   <RiskBadge level={r.level} labels={t.level} />
                 </span>
                 <span className="mt-0.5 block truncate text-[12px] text-faint">{r.group}</span>
+                {extreme(r, "mt-1.5")}
                 <span className="mt-2 flex items-end justify-between gap-3 text-[13px]">
                   <span>
                     <span className="block text-[11.5px] text-faint">{f.expected}</span>
@@ -189,6 +196,7 @@ export function ForecastTable({ rows, orderLabel }: { rows: ForecastRow[]; order
                 <td className="px-3 py-2">
                   <RiskBadge level={r.level} labels={t.level} />
                   {r.probability != null && <span className="block text-[12px] text-faint tabular">{fmt(r.probability * 100, lang)} %</span>}
+                  {extreme(r, "mt-1")}
                 </td>
                 <td className="px-3 py-2">{expected(r)}</td>
                 <td className="px-3 py-2">

@@ -62,19 +62,24 @@ def _labelled(panel: pd.DataFrame, target: str) -> pd.DataFrame:
 
 
 def fit_short(train: pd.DataFrame, calib: pd.DataFrame | None = None, seed: int = 0,
-              n_folds: int = 3) -> ShortModel:
+              n_folds: int = 3, features: list[str] | None = None, clf_params: dict | None = None) -> ShortModel:
     """Fit the 7-day event classifier + count regressor.
 
     Calibration uses cross-fitted out-of-fold probabilities (folds = groups of
     whole years), so the isotonic map sees every regime in the training record
     instead of a single, possibly unusual, year. Passing ``calib`` additionally
     includes those rows (scored by the full model) in the calibration set.
+    ``features`` and ``clf_params`` (merged over CLF_PARAMS) default to the
+    worldwide model's; partner models (odlar.partners) set their own.
     """
+    feats = list(features) if features is not None else list(FEATURES)
+    params = {**CLF_PARAMS, **(clf_params or {})}
     train = _labelled(train, "target_event")
     y = train["target_event"].to_numpy()
-    clf = lgb.LGBMClassifier(random_state=seed, **CLF_PARAMS).fit(train[FEATURES], y)
-    reg = lgb.LGBMRegressor(random_state=seed, **REG_PARAMS).fit(train[FEATURES], train["target_sum7"])
-    model = ShortModel(clf=clf, reg=reg, iso_x=np.array([0.0, 1.0]), iso_y=np.array([0.0, 1.0]))
+    clf = lgb.LGBMClassifier(random_state=seed, **params).fit(train[feats], y)
+    reg = lgb.LGBMRegressor(random_state=seed, **REG_PARAMS).fit(train[feats], train["target_sum7"])
+    model = ShortModel(clf=clf, reg=reg, iso_x=np.array([0.0, 1.0]), iso_y=np.array([0.0, 1.0]),
+                       features=feats)
 
     years = train["date"].dt.year.to_numpy()
     uniq = np.unique(years)
@@ -84,8 +89,8 @@ def fit_short(train: pd.DataFrame, calib: pd.DataFrame | None = None, seed: int 
             hold = np.isin(years, fold_years)
             if len(np.unique(y[~hold])) < 2:
                 continue
-            m = lgb.LGBMClassifier(random_state=seed + k + 1, **CLF_PARAMS).fit(train.loc[~hold, FEATURES], y[~hold])
-            oof_p.append(m.predict_proba(train.loc[hold, FEATURES])[:, 1])
+            m = lgb.LGBMClassifier(random_state=seed + k + 1, **params).fit(train.loc[~hold, feats], y[~hold])
+            oof_p.append(m.predict_proba(train.loc[hold, feats])[:, 1])
             oof_y.append(y[hold])
     if calib is not None and len(_labelled(calib, "target_event")):
         c = _labelled(calib, "target_event")

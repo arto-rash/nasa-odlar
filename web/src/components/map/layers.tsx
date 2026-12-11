@@ -105,6 +105,8 @@ export interface HotspotPoint {
   sensor: "M" | "V";
   frp: number;
   age: number; // 0 = current week, 1..n = older (afterglow)
+  /** day of the detection (partner maps only, for reporting a false positive) */
+  date?: string;
 }
 
 /** Fire detections: soft glow underneath, crisp core on top, older weeks fade like embers. */
@@ -121,7 +123,7 @@ export function HotspotLayer({ points, visible = true, sensors = { M: true, V: t
     type: "FeatureCollection",
     features: points
       .filter((p) => sensors[p.sensor])
-      .map((p) => ({ type: "Feature", geometry: { type: "Point", coordinates: [p.lon, p.lat] }, properties: { s: p.sensor, f: p.frp, a: p.age } })),
+      .map((p) => ({ type: "Feature", geometry: { type: "Point", coordinates: [p.lon, p.lat] }, properties: p.date ? { s: p.sensor, f: p.frp, a: p.age, d: p.date } : { s: p.sensor, f: p.frp, a: p.age } })),
   };
   useGeoJson("hotspots", fc);
   const vis = visible ? "visible" : "none";

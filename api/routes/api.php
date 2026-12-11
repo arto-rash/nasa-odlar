@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\AnalyticsController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ExportController;
 use App\Http\Controllers\Api\PartnerAlertController;
+use App\Http\Controllers\Api\PartnerExclusionController;
 use App\Http\Controllers\Api\RegionLocateController;
 use App\Http\Controllers\Api\StatusController;
 use App\Http\Controllers\Api\SubscriptionController;
@@ -63,6 +64,20 @@ Route::prefix('v1')->group(function () {
             Route::get('recipients', 'recipients')->name('partners.recipients');
             Route::post('recipients', 'addRecipient')->name('partners.recipients.store');
             Route::delete('recipients/{id}', 'removeRecipient')->name('partners.recipients.destroy');
+        });
+
+    // Partner false-positive reports and the partner's own model data (same token).
+    Route::prefix('partners/{partner}')->where(['partner' => '[a-z0-9-]+', 'id' => '[0-9]+'])
+        ->middleware(['partner', 'throttle:120,1'])->controller(PartnerExclusionController::class)->group(function () {
+            Route::get('exclusions', 'index')->name('partners.exclusions');
+            Route::post('exclusions', 'store')->name('partners.exclusions.store');
+            Route::post('exclusions/{id}/approve', 'approve')->name('partners.exclusions.approve');
+            Route::post('exclusions/{id}/reject', 'reject')->name('partners.exclusions.reject');
+            Route::delete('exclusions/{id}', 'destroy')->name('partners.exclusions.destroy');
+            Route::get('model/risk', 'risk')->name('partners.model.risk');
+            Route::get('model/exclusions', 'applied')->name('partners.model.exclusions');
+            Route::get('model/series/{slug}/weekly', 'weekly')->name('partners.model.weekly');
+            Route::get('model/history/{slug}', 'history')->name('partners.model.history');
         });
 
     // Auth (Sanctum personal access tokens).

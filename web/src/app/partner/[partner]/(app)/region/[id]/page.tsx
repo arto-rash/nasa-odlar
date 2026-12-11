@@ -6,7 +6,7 @@ import { CurveLegend, SeasonBars, SeasonCurve, type SeasonBar } from "@/componen
 import { CalendarPanel, type WeekRow } from "@/components/partner/calendar-panel";
 import { CausesCard } from "@/components/partner/causes-card";
 import { causesFor } from "@/lib/partners/causes";
-import { Card, Delta, RiskBadge, Stat } from "@/components/partner/ui";
+import { Card, Delta, ExtremeBadge, RiskBadge, Stat } from "@/components/partner/ui";
 import { dataEnd, groupRisk, groupWeekly, seasonCalendar, seasonCurves, seasonToDate, seasonTotals, unitRisk, unitsMeta, unitWeekly } from "@/lib/partners/data";
 import { fmt, fmtDate, fmtFixed, seasonSpan } from "@/lib/partners/i18n";
 import { agreement, partnerSeason } from "@/lib/partners/public-stats";
@@ -39,9 +39,9 @@ export default async function PartnerRegion({ params }: { params: Params }) {
 
   const units = group ? group.units : [unit!.unit];
   const [rows, meta, risks] = await Promise.all([
-    group ? groupWeekly(p, group) : unitWeekly(unit!.unit.slug),
+    group ? groupWeekly(p, group) : unitWeekly(unit!.unit.slug, p.id),
     unitsMeta(p),
-    Promise.all(units.map(async (u) => ({ u, d: await unitRisk(u.slug) }))),
+    Promise.all(units.map(async (u) => ({ u, d: await unitRisk(u.slug, p) }))),
   ]);
   const cal = seasonCalendar(rows, start);
   // the partner's own statistics by cause, for the whole region (not published per unit)
@@ -60,7 +60,7 @@ export default async function PartnerRegion({ params }: { params: Params }) {
     ? groupRisk(group, meta)
     : (() => {
         const m = meta.get(unit!.unit.slug);
-        return m?.level ? { level: m.level, probability: m.probability ?? 0 } : null;
+        return m?.level ? { level: m.level, probability: m.probability ?? 0, extremeAlarm: m.extremeAlarm ?? false } : null;
       })();
   const bars: SeasonBar[] = totals.map((s) => {
     const c = group ? partnerSeason(p.id, group.id, s.season) : null;
@@ -141,7 +141,19 @@ export default async function PartnerRegion({ params }: { params: Params }) {
           value={fmt(td?.current, lang)}
           sub={td ? <>{t.overview.average}: <Delta current={td.current} base={td.average} lang={lang} /></> : undefined}
         />
-        <Stat label={t.overview.risk} hint={t.overview.riskHint} value={<RiskBadge level={risk?.level} labels={t.level} className="text-[22px]" />} sub={risk ? `${fmt(risk.probability * 100, lang)}%` : undefined} />
+        <Stat
+          label={t.overview.risk}
+          hint={t.overview.riskHint}
+          value={<RiskBadge level={risk?.level} labels={t.level} className="text-[22px]" />}
+          sub={
+            risk ? (
+              <span className="flex flex-wrap items-center gap-2">
+                {fmt(risk.probability * 100, lang)}%
+                {risk.extremeAlarm && <span className="text-[12px] font-medium text-[var(--risk-extreme)]">{t.model.extremeShort}</span>}
+              </span>
+            ) : undefined
+          }
+        />
         <Stat label={t.region.meanSeason} value={fmt(mean, lang)} sub={`${seasonLabel(2001, start)} – ${seasonLabel(current - 1, start)}`} />
         <Stat label={t.region.record} value={record ? seasonLabel(record.season, start) : "–"} sub={record ? `${fmt(record.harmonized, lang)} ${t.units.detections}` : undefined} />
       </div>
@@ -209,6 +221,7 @@ export default async function PartnerRegion({ params }: { params: Params }) {
                       <span className="inline-flex items-center gap-2">
                         <RiskBadge level={d.short.level} labels={t.level} />
                         <span className="text-[12px] text-faint tabular">{fmt(d.short.probability * 100, lang)}%</span>
+                        <ExtremeBadge on={d.short.extremeAlarm} probability={d.short.extreme} label={t.model.extremeShort} hint={t.model.extreme} lang={lang} />
                       </span>
                     ) : "–"}
                   </td>

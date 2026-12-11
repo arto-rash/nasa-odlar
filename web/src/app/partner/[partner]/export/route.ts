@@ -68,7 +68,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ part
 
   if (kind === "weekly" || kind === "season") {
     const series = await Promise.all(
-      area.rows.map(async (r) => ({ r, rows: r.group ? await groupWeekly(p, groupById(p, r.id)!) : await unitWeekly(r.slugs[0]) })),
+      area.rows.map(async (r) => ({ r, rows: r.group ? await groupWeekly(p, groupById(p, r.id)!) : await unitWeekly(r.slugs[0], p.id) })),
     );
     let header: string[];
     let rows: Cell[][];

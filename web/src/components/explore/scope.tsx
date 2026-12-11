@@ -26,7 +26,16 @@ export type ExploreScope = {
   /** The panel of one of the partner's regions (opened from the search): its provinces,
    *  each opening its own panel through `onUnit`, and a link to the region's page. */
   groupPanel?: (id: string, onUnit: (slug: string) => void) => import("react").ReactNode;
+  /** The partner model's 7-day risk level of a unit, where it has one (instead of ODLAR's worldwide model's). */
+  riskOf?: (slug: string) => import("@/lib/types").RiskLevel | undefined;
+  /** Places taken out of the partner's record (reviewed false positives), drawn as circles. */
+  zones?: ExcludedZone[];
+  /** What opens when a detection on the map is clicked (e.g. reporting it as a false positive). */
+  hotspotPanel?: (h: PickedHotspot, close: () => void) => import("react").ReactNode;
 };
+
+export type ExcludedZone = { id: number; lat: number; lon: number; radius_km: number; scope: "all" | "day"; date: string | null; label: string };
+export type PickedHotspot = { lon: number; lat: number; sensor: "M" | "V"; frp: number; date: string };
 
 const ScopeCtx = createContext<ExploreScope | null>(null);
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, CloudSun, Columns2, Database, ShieldCheck, Download, FileText, LayoutDashboard, List, LogOut, Map as MapIcon, Menu, Moon, Sun, X } from "lucide-react";
+import { Bell, CloudSun, Flag, Columns2, Database, ShieldCheck, Download, FileText, LayoutDashboard, List, LogOut, Map as MapIcon, Menu, Moon, Sun, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -69,6 +69,7 @@ export function PartnerSidebar({ user, dataEnd }: { user: string; dataEnd: strin
           {item("/map", t.nav.map, MapIcon, path === "/map")}
           {item("/forecast", t.nav.forecast, CloudSun, path === "/forecast")}
           {item("/alerts", t.nav.alerts, Bell, path === "/alerts")}
+          {item("/exclusions", t.nav.exclusions, Flag, path === "/exclusions")}
           {partner.hasValidation && item("/validation", t.nav.validation, ShieldCheck, path === "/validation")}
           {item("/compare", t.nav.compare, Columns2, path === "/compare")}
           {item("/regions", t.nav.regions, List, path === "/regions" || path.startsWith("/region/"))}

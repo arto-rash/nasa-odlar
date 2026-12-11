@@ -1,7 +1,7 @@
 import { Info } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { RISK_COLOR } from "@/lib/colors";
-import { type Dict, fmtPct, type Lang } from "@/lib/partners/i18n";
+import { type Dict, fmt, fmtPct, type Lang } from "@/lib/partners/i18n";
 import type { RiskLevel } from "@/lib/types";
 
 export function Card({ title, lead, children, className, action }: { title?: string; lead?: string; children: React.ReactNode; className?: string; action?: React.ReactNode }) {
@@ -53,6 +53,21 @@ export function RiskBadge({ level, labels, className }: { level: RiskLevel | nul
     <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap text-[13px]", className)}>
       <span className="size-2 rounded-full" style={{ background: RISK_COLOR[level] }} />
       {labels[level]}
+    </span>
+  );
+}
+
+/** The partner model's extreme-week alarm (next 7 days over 3× the busy-week line): shown
+ *  only when it is on, with its probability. */
+export function ExtremeBadge({ on, probability, label, hint, lang, className }: { on?: boolean; probability?: number | null; label: string; hint?: string; lang: Lang; className?: string }) {
+  if (!on || probability == null) return null;
+  return (
+    <span
+      title={hint}
+      className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[color-mix(in_oklab,var(--risk-extreme)_14%,transparent)] px-2 py-0.5 text-[11.5px] font-medium text-[var(--risk-extreme)]", className)}
+    >
+      <span className="size-1.5 rounded-full bg-[var(--risk-extreme)]" aria-hidden />
+      {label} · {fmt(probability * 100, lang)} %
     </span>
   );
 }

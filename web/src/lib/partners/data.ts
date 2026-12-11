@@ -1,6 +1,7 @@
 import "server-only";
 import { api } from "@/lib/upstream";
 import type { RiskLevel } from "@/lib/types";
+import { partnerRisk, partnerUnitWeekly, type PartnerRisk } from "./model";
 import { seasonOf, seasonWeek, SEASON_WEEKS, type Week } from "./season";
 import type { Group, PartnerConfig } from "./types";
 
@@ -46,12 +47,20 @@ function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
 
 type ApiWeek = Week & { viirs_n: number; frp_modis: number; frp_viirs: number };
 
-/** One ODLAR region's weekly series (shared by every partner that uses it). */
-export function unitWeekly(slug: string): Promise<Week[]> {
-  return cached(`w:${slug}`, async () => {
-    const rows = await api<ApiWeek[]>(`/regions/${slug}/series/weekly`);
-    return rows.map(({ week, modis, viirs, naive, harmonized, lo, hi, method }) => ({ week, modis, viirs, naive, harmonized, lo, hi, method }));
-  });
+const weekOf = ({ week, modis, viirs, naive, harmonized, lo, hi, method }: ApiWeek): Week => ({ week, modis, viirs, naive, harmonized, lo, hi, method });
+
+/** One ODLAR region's weekly series. With a partner: that partner's record, with the false
+ *  positives it confirmed taken out (ml/odlar/partners); ODLAR's shared record if the
+ *  partner's is not available (a unit outside its model, or the model service down). */
+export function unitWeekly(slug: string, partner?: string): Promise<Week[]> {
+  const shared = () => cached(`w:${slug}`, async () => (await api<ApiWeek[]>(`/regions/${slug}/series/weekly`)).map(weekOf));
+  if (!partner) return shared();
+  return cached(`pw:${partner}:${slug}`, async () => (await partnerUnitWeekly<ApiWeek>(partner, slug)).map(weekOf)).catch(shared);
+}
+
+/** The partner's own 7-day risk for every unit, or null when its model is not available. */
+export function modelRisk(p: PartnerConfig): Promise<PartnerRisk | null> {
+  return cached(`risk-model:${p.id}`, () => partnerRisk(p.id)).catch(() => null);
 }
 
 /** Sum of several units' weekly series, week by week. Ranges are added too:
@@ -76,12 +85,12 @@ export function sumWeeks(series: Week[][]): Week[] {
 }
 
 export function groupWeekly(p: PartnerConfig, group: Group): Promise<Week[]> {
-  return cached(`g:${p.id}:${group.id}`, async () => sumWeeks(await Promise.all(group.units.map((u) => unitWeekly(u.slug)))));
+  return cached(`g:${p.id}:${group.id}`, async () => sumWeeks(await Promise.all(group.units.map((u) => unitWeekly(u.slug, p.id)))));
 }
 
 /** Start loading everything a partner's pages need, without waiting for it (first request after a restart). */
 export function warmPartner(p: PartnerConfig): void {
-  void Promise.all([allGroupsWeekly(p), unitsMeta(p), dataEnd(), allForecasts(p)]).catch(() => {});
+  void Promise.all([allGroupsWeekly(p), unitsMeta(p), dataEnd(), allForecasts(p), modelRisk(p)]).catch(() => {});
 }
 
 export const allGroupsWeekly = (p: PartnerConfig) => Promise.all(p.groups.map(async (g) => ({ group: g, rows: await groupWeekly(p, g) })));
@@ -197,17 +206,30 @@ export function seasonCalendar(rows: Week[], start: number): SeasonCalendar {
   return { seasons, matrix, raw, spread, state, lastWeek };
 }
 
-export type UnitMeta = { slug: string; area: number; probability: number | null; level: RiskLevel | null; expected7: number | null };
+export type UnitMeta = {
+  slug: string;
+  area: number;
+  probability: number | null;
+  level: RiskLevel | null;
+  expected7: number | null;
+  /** the partner model's chance of an extreme week (over 3× the busy-week line), and whether it is high enough to flag */
+  extreme?: number | null;
+  extremeAlarm?: boolean;
+};
 
 /** Area and current 7-day risk of every ODLAR region in the partner's country, in one call. */
 export function unitsMeta(p: PartnerConfig): Promise<Map<string, UnitMeta>> {
-  return cached(`meta:${p.country}`, async () => {
+  return cached(`meta:${p.id}`, async () => {
     type Row = { slug: string; level: string; area_km2: number; risk?: { probability: number; level: RiskLevel; expected7: number } | null };
-    const rows = await api<Row[]>("/regions", { search: `?country=${p.country}&lite=1` });
+    const [rows, model] = await Promise.all([api<Row[]>("/regions", { search: `?country=${p.country}&lite=1` }), modelRisk(p)]);
+    const own = new Map((model?.units ?? []).map((u) => [u.slug, u]));
     const out = new Map<string, UnitMeta>();
     for (const r of rows) {
       if (r.level === "country") continue;
-      out.set(r.slug, { slug: r.slug, area: r.area_km2, probability: r.risk?.probability ?? null, level: r.risk?.level ?? null, expected7: r.risk?.expected7 ?? null });
+      const m = own.get(r.slug);
+      out.set(r.slug, m
+        ? { slug: r.slug, area: r.area_km2, probability: m.probability, level: m.level, expected7: m.expected7, extreme: m.extreme, extremeAlarm: m.extreme_alarm }
+        : { slug: r.slug, area: r.area_km2, probability: r.risk?.probability ?? null, level: r.risk?.level ?? null, expected7: r.risk?.expected7 ?? null });
     }
     return out;
   });
@@ -218,12 +240,12 @@ const LEVELS: [number, RiskLevel][] = [[0.2, "low"], [0.4, "moderate"], [0.6, "h
 export const levelOf = (p: number): RiskLevel => LEVELS.find(([t]) => p < t)![1];
 
 /** Group risk as ODLAR does for parents: area-weighted mean of its units. */
-export function groupRisk(group: Group, meta: Map<string, UnitMeta>): { probability: number; level: RiskLevel; expected7: number } | null {
+export function groupRisk(group: Group, meta: Map<string, UnitMeta>): { probability: number; level: RiskLevel; expected7: number; extremeAlarm: boolean } | null {
   const us = group.units.map((u) => meta.get(u.slug)).filter((m): m is UnitMeta => !!m && m.probability != null);
   if (!us.length) return null;
   const area = us.reduce((a, m) => a + m.area, 0);
   const probability = us.reduce((a, m) => a + (m.probability ?? 0) * m.area, 0) / area;
-  return { probability, level: levelOf(probability), expected7: us.reduce((a, m) => a + (m.expected7 ?? 0), 0) };
+  return { probability, level: levelOf(probability), expected7: us.reduce((a, m) => a + (m.expected7 ?? 0), 0), extremeAlarm: us.some((m) => m.extremeAlarm) };
 }
 
 export async function dataEnd(): Promise<string | null> {
@@ -235,12 +257,15 @@ export async function dataEnd(): Promise<string | null> {
 
 export type RiskDetail = {
   as_of: string;
-  short: { probability: number; level: RiskLevel; expected7: number; normal7: number | null; recent7: number | null };
+  short: { probability: number; level: RiskLevel; expected7: number; normal7: number | null; recent7: number | null; extreme?: number; extremeAlarm?: boolean };
   outlook: { q10: number; q50: number; q90: number; normal: number; signal: "above" | "below" | "normal" };
 };
 
-export function unitRisk(slug: string): Promise<RiskDetail | null> {
-  return cached(`risk:${slug}`, () => api<RiskDetail>(`/regions/${slug}/risk`).catch(() => null));
+export async function unitRisk(slug: string, p?: PartnerConfig): Promise<RiskDetail | null> {
+  const [d, model] = await Promise.all([cached(`risk:${slug}`, () => api<RiskDetail>(`/regions/${slug}/risk`).catch(() => null)), p ? modelRisk(p) : null]);
+  const m = model?.units.find((u) => u.slug === slug);
+  if (!d || !m) return d;
+  return { ...d, as_of: model!.as_of, short: { ...d.short, probability: m.probability, level: m.level, expected7: m.expected7, extreme: m.extreme, extremeAlarm: m.extreme_alarm } };
 }
 
 /** One province's forecast: the next 7 days (daily fire danger, risk), the 13-week
@@ -248,7 +273,7 @@ export function unitRisk(slug: string): Promise<RiskDetail | null> {
 export type UnitForecast = {
   as_of: string;
   days: { date: string; danger: number; tmax: number; rh: number; wind: number; precip: number }[];
-  week: { probability: number; level: RiskLevel; expected7: number; normal7: number | null };
+  week: { probability: number; level: RiskLevel; expected7: number; normal7: number | null; extreme?: number; extremeAlarm?: boolean };
   outlook: { weeks: number; q10: number; q50: number; q90: number; normal: number; signal: "above" | "below" | "normal" };
   season: { start: string | null; peak: string | null; end: string | null };
   reliability: { week_auc: number | null; week_auc_season: number | null; outlook_coverage80: number | null; outlook_coverage80_season: number | null; test_years: number };
@@ -259,6 +284,17 @@ export function unitForecast(slug: string): Promise<UnitForecast | null> {
 }
 
 /** Every unit's forecast (one request each, cached like the rest). */
-export function allForecasts(p: PartnerConfig): Promise<{ slug: string; f: UnitForecast | null }[]> {
-  return Promise.all(p.groups.flatMap((g) => g.units).map(async (u) => ({ slug: u.slug, f: await unitForecast(u.slug) })));
+/** Every unit's forecast (one request each, cached like the rest); the 7-day risk from the
+ *  partner's own model where it has one. */
+export async function allForecasts(p: PartnerConfig): Promise<{ slug: string; f: UnitForecast | null }[]> {
+  const model = await modelRisk(p);
+  const own = new Map((model?.units ?? []).map((u) => [u.slug, u]));
+  return Promise.all(
+    p.groups.flatMap((g) => g.units).map(async (u) => {
+      const f = await unitForecast(u.slug);
+      const m = own.get(u.slug);
+      if (!f || !m) return { slug: u.slug, f };
+      return { slug: u.slug, f: { ...f, week: { ...f.week, probability: m.probability, level: m.level, expected7: m.expected7, extreme: m.extreme, extremeAlarm: m.extreme_alarm } } };
+    }),
+  );
 }

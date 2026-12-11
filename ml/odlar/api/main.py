@@ -15,6 +15,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 
 from odlar.api import service
+from odlar.partners import serve as partner_serve
 from odlar.store import Store, get_store
 from odlar.week_packs import PACK_DIR
 
@@ -212,6 +213,42 @@ def grid(year: int | None = None, sensor: Literal["MODIS", "VIIRS"] | None = Non
          bbox: str | None = Query(None, description="west,south,east,north in degrees"),
          step: float = Query(0.1, ge=0.1, le=5), s: Store = Depends(store)):
     return service.grid(s, year, sensor, parse_bbox(bbox), step)
+
+
+# Partner dashboards (odlar.partners): their own risk model and cleaned record. Read
+# from artifacts/partners/<id>/store only; nothing odlar.app serves comes from here.
+
+@app.exception_handler(partner_serve.NoPartnerData)
+async def no_partner_data(_req: Request, exc: partner_serve.NoPartnerData):
+    return JSONResponse(status_code=404, content={"detail": str(exc)})
+
+
+PARTNER = Path(..., pattern=r"^[a-z0-9-]{1,32}$")
+
+
+@app.get("/partners/{pid}/risk", dependencies=deps)
+def partner_risk(pid: str = PARTNER):
+    """Every unit's 7-day busy-week and extreme-week probability from the partner's model."""
+    return partner_serve.risk(pid)
+
+
+@app.get("/partners/{pid}/exclusions", dependencies=deps)
+def partner_exclusions(pid: str = PARTNER):
+    """The exclusions taken out of the partner's record, with the detections each removed."""
+    return partner_serve.exclusions(pid)
+
+
+@app.get("/partners/{pid}/series/{slug}/weekly", dependencies=deps)
+def partner_weekly(pid: str = PARTNER, slug: str = Path(..., pattern=r"^[a-z0-9-]{1,100}$"),
+                   start: date | None = None, end: date | None = None):
+    """A unit's weekly record with the partner's exclusions taken out."""
+    return partner_serve.weekly(pid, slug, start, end)
+
+
+@app.get("/partners/{pid}/history/{slug}", dependencies=deps)
+def partner_history(pid: str = PARTNER, slug: str = Path(..., pattern=r"^[a-z0-9-]{1,100}$")):
+    """A unit's scores as issued each day (the model's track record, out of sample)."""
+    return partner_serve.history(pid, slug)
 
 
 def parse_bbox(bbox: str | None) -> tuple[float, float, float, float] | None:

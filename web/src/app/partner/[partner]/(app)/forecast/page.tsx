@@ -1,6 +1,7 @@
 import { ForecastTable, type ForecastRow } from "@/components/partner/forecast-table";
 import { Card } from "@/components/partner/ui";
-import { allForecasts } from "@/lib/partners/data";
+import { allForecasts, modelRisk } from "@/lib/partners/data";
+import { ModelReliability } from "@/components/partner/model-reliability";
 import { fmtDate } from "@/lib/partners/i18n";
 import { groupName } from "@/lib/partners/registry";
 import { getT, partnerOf, navMetadata } from "@/lib/partners/server";
@@ -20,7 +21,7 @@ export default async function PartnerForecast({ params }: { params: Promise<{ pa
   const p = await partnerOf(params);
   const { lang, t } = await getT(p);
   const f = t.forecast;
-  const all = await allForecasts(p);
+  const [all, model] = await Promise.all([allForecasts(p), modelRisk(p)]);
   const by = new Map(all.map((x) => [x.slug, x.f]));
   let order = 0;
   const rows: ForecastRow[] = p.groups.flatMap((g) =>
@@ -35,6 +36,8 @@ export default async function PartnerForecast({ params }: { params: Promise<{ pa
         level: x?.week.level ?? null,
         expected7: x?.week.expected7 ?? null,
         normal7: x?.week.normal7 ?? null,
+        extreme: x?.week.extreme ?? null,
+        extremeAlarm: x?.week.extremeAlarm ?? false,
         days: (x?.days ?? []).slice(0, 7).map((d) => [d.date, d.danger] as [string, number]),
         outlook: x ? { q10: x.outlook.q10, q50: x.outlook.q50, q90: x.outlook.q90, normal: x.outlook.normal, signal: x.outlook.signal } : null,
       };
@@ -57,7 +60,10 @@ export default async function PartnerForecast({ params }: { params: Promise<{ pa
         <p className="mt-1.5 max-w-[80ch] text-[12.5px] text-faint">{t.overview.riskHint}</p>
         {asOf && <p className="mt-2 text-[12.5px] text-faint">{f.asOf.replace("{date}", fmtDate(asOf, lang))}</p>}
       </div>
-      <ForecastTable rows={rows} orderLabel={p.orderLabel ? pick(p.orderLabel, lang) : null} />
+      <ForecastTable rows={rows} orderLabel={p.orderLabel ? pick(p.orderLabel, lang) : null} alarmAt={model?.extreme_alarm_at} />
+      {model?.model.validation ? (
+        <ModelReliability model={model} />
+      ) : (
       <Card className="p-5">
         <h2 className="text-[15px] font-medium">{f.reliability}</h2>
         <ul className="mt-2.5 space-y-2 text-[13.5px] text-dim">
@@ -68,6 +74,7 @@ export default async function PartnerForecast({ params }: { params: Promise<{ pa
           {f.rNote.replace("{n}", String(fs.length))} {f.use}
         </p>
       </Card>
+      )}
     </div>
   );
 }

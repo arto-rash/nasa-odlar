@@ -29,7 +29,8 @@ import { FireDetail, FiresLayer, FiresList, FitFire } from "./fires";
 import { StaticSourcesLayer, useStaticSources } from "./static-sources";
 import { ImageryLayers, imageryLoaded } from "@/components/map/imagery";
 import { RegionPlace } from "@/components/ui/region-place";
-import { useExploreScope } from "./scope";
+import { useExploreScope, type PickedHotspot } from "./scope";
+import { ExcludedZonesLayer, HotspotPicker } from "./partner-layers";
 import { useTheme } from "@/components/layout/theme-toggle";
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -244,6 +245,7 @@ export function ExploreClient({
     [packsKey, week],
   );
   const usesPacks = !!worldPoints && (packArea !== null || !data);
+  const withDates = !!scope?.hotspotPanel;
   const points: HotspotPoint[] = useMemo(() => {
     if (isFuture) return [];
     if (usesPacks) return worldPoints;
@@ -252,8 +254,27 @@ export function ExploreClient({
     return data.points.map(([lon, lat, s, , frp, date]) => ({
       lon, lat, sensor: s, frp,
       age: Math.max(0, Math.ceil((w0 - new Date(date + "T00:00:00Z").getTime()) / (7 * 86400000))),
+      // partner maps: the day, so a detection can be reported as a false positive
+      ...(withDates ? { date } : {}),
     }));
-  }, [data, week, usesPacks, worldPoints, isFuture]);
+  }, [data, week, usesPacks, worldPoints, isFuture, withDates]);
+  // partner maps: the detection clicked (its report card), and the time of that click, so the
+  // province under it does not also open its panel
+  const [picked, setPicked] = useState<PickedHotspot | null>(null);
+  const pickedAt = useRef(0);
+  const onPick = useCallback((h: PickedHotspot) => {
+    pickedAt.current = Date.now();
+    setPicked(h);
+  }, []);
+  const onRegionClick = useCallback(
+    (slug: string) => {
+      if (!scope?.hotspotPanel) return setSelected(slug);
+      setTimeout(() => {
+        if (Date.now() - pickedAt.current > 300) setSelected(slug);
+      }, 0);
+    },
+    [scope],
+  );
   const { data: forecast, isFetching: forecastFetching } = useQuery({
     queryKey: ["forecast-map", week, view?.bbox ?? null],
     queryFn: () => http<ForecastMap>(`/forecast/map?week=${week}${view?.bbox ? `&bbox=${view.bbox}` : ""}`),
@@ -330,12 +351,14 @@ export function ExploreClient({
           forecast={isFuture ? forecast : undefined}
           selected={selected}
           onHover={drawing ? undefined : onHover}
-          onClick={drawing ? undefined : setSelected}
+          onClick={drawing ? undefined : onRegionClick}
         />
         <SignatureLayer geojson={signature} />
         <HotspotLayer points={points} visible={layers.hotspots} sensors={sensors} onImagery={layers.imagery === "satellite"} />
         {fires && <FiresLayer events={fireData?.events ?? []} selected={fireId} onPick={setFireId} />}
         {layers.flares && <StaticSourcesLayer data={flares} />}
+        {scope?.zones && scope.zones.length > 0 && <ExcludedZonesLayer zones={scope.zones} />}
+        {scope?.hotspotPanel && !drawing && <HotspotPicker onPick={onPick} />}
         {layers.imagery === "satellite" && (
           <ImageryLayers day={layers.nasaDay ? nasaDay : null} buffered={!!scope} upcoming={layers.nasaDay && scope ? upcomingDays : []} />
         )}
@@ -353,6 +376,13 @@ export function ExploreClient({
           onCloseNear={() => finishPolygon(vertices)}
         />
       </BaseMap>
+
+      {/* partner maps: the clicked detection's card (report a false positive) */}
+      {scope?.hotspotPanel && picked && (
+        <div className="absolute inset-x-3 bottom-24 z-40 mx-auto max-w-[400px] rounded-xl border border-line-strong bg-panel-solid/95 p-4 shadow-2xl backdrop-blur sm:bottom-28">
+          {scope.hotspotPanel(picked, () => setPicked(null))}
+        </div>
+      )}
 
       {/* hover card */}
       <AnimatePresence>
@@ -718,6 +748,8 @@ function RegionDrawer({ slug }: { slug: string }) {
     queryFn: () => http<import("@/lib/types").CalendarPayload>(`/regions/${slug}/calendar`),
   });
   const { data: risk } = useQuery({ queryKey: ["risk", slug], queryFn: () => http<import("@/lib/types").RiskDetail>(`/regions/${slug}/risk`) });
+  // a partner map shows its own model's risk, as on the map colours and its other pages
+  const ownLevel = useExploreScope()?.riskOf?.(slug);
   if (!data) return <div className="skeleton mt-6 aspect-square w-full" />;
   return (
     <div>
@@ -727,7 +759,7 @@ function RegionDrawer({ slug }: { slug: string }) {
       {risk && (
         <div className="mt-2 flex items-center gap-2">
           <span className="text-[13px] text-faint">{t("riskNow")}</span>
-          <RiskBadge level={risk.short.level} pulse />
+          <RiskBadge level={ownLevel ?? risk.short.level} pulse />
         </div>
       )}
       <FireClock years={data.years} matrix={data.matrix} season={data.season} anomalies={data.anomalies} current={data.current} className="mt-3" />
